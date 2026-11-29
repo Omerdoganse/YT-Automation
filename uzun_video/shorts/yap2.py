@@ -9,6 +9,20 @@ def gizem_karti(ad, path):
     im = Image.fromarray(np.clip(a, 0, 255).astype('uint8')); d = ImageDraw.Draw(im)
     for x, y, s, c in [(160, 160, 24, ALTIN), (1760, 200, 20, YESIL), (150, 900, 20, YESIL), (1780, 880, 26, ALTIN)]:
         yildiz(d, x, y, s, c)
+    if ad == 'stanford':
+        d.text((960, 150), "YILLAR SONRA ORTAYA ÇIKAN GERÇEK", font=F("sans_b", 62), fill=MUREKKEP, anchor="mm")
+        # arşiv dosyası
+        d.rounded_rectangle((330, 300, 1590, 880), 30, fill=(232, 210, 160), outline=MUREKKEP, width=6)
+        d.rounded_rectangle((330, 250, 760, 320), 18, fill=(232, 210, 160), outline=MUREKKEP, width=6)
+        d.text((545, 288), "ARŞİV · 1971", font=F("sans_b", 36), fill=MUREKKEP, anchor="mm")
+        d.text((960, 470), "GİZLİ KAYITLAR", font=F("black", 110), fill=KIRMIZI, anchor="mm", stroke_width=6, stroke_fill=MUREKKEP)
+        for i, w in enumerate([760, 680, 720]):
+            d.rounded_rectangle((960 - w // 2, 590 + i * 70, 960 + w // 2, 630 + i * 70), 10, fill=MUREKKEP)
+        d.text((960, 830), "cevap tam bölümde", font=F("sans_b", 44), fill=MUREKKEP, anchor="mm")
+        kx, ky = 1480, 360
+        d.rounded_rectangle((kx - 50, ky, kx + 50, ky + 76), 12, fill=MUREKKEP)
+        d.arc((kx - 34, ky - 50, kx + 34, ky + 26), 180, 360, fill=MUREKKEP, width=12)
+        im.save(path); return
     if ad == 'milgram':
         d.text((960, 150), "KAÇ KİŞİ 450 VOLTA KADAR GİTTİ?", font=F("sans_b", 58), fill=MUREKKEP, anchor="mm")
         # tahmin kartı
@@ -81,13 +95,20 @@ def yap2(ad, uzun, kel, plan, cta_bas, mp3, baslik, bolum):
     shutil.copy(f'{ad}2/tmp.mp4', son)
     print(ad, round(toplam, 2))
 
-if sys.argv[1] == 'milgram':
+if __name__ == '__main__' and sys.argv[1] == 'milgram':
     plan = [(0.0, 57.0, 3.4), (2.1, 48.0, 4.2), (6.05, 61.0, 5.3), (10.3, 52.5, 3.7), (13.25, 80.0, 2.3),
             (15.6, 82.8, 2.8), (17.25, 108.0, 3.9), (18.9, 112.2, 2.8), (21.72, 'kart', None)]
     yap2('milgram', OUT + '/BirAdim_B01_Milgram.mp4', oku(M), plan, 24.78, 'v2_milgram.mp3',
          ["BU DÜĞMEYE", "BASAR MIYDIN?"], "Bölüm 1 · Milgram İtaat Deneyi")
-else:
+elif __name__ == '__main__' and sys.argv[1] == 'asch':
     plan = [(0.0, 2.0, 3.2), (3.15, 62.8, 1.9), (5.1, 6.2, 3.5), (8.5, 65.0, 5.9), (15.6, 71.1, 2.5),
             (19.95, 'kart', None)]
     yap2('asch', OUT + '/BirAdim_B02_Asch.mp4', oku(A), plan, 25.6, 'v2_asch.mp3',
          ["SEN NE", "DERDİN?"], "Bölüm 2 · Asch Uyum Deneyi")
+
+if __name__ == '__main__' and sys.argv[1] == 'stanford':
+    from kel2 import S
+    plan = [(0.0, 2.0, 8.8), (4.8, 31.1, 4.8), (7.75, 36.5, 4.2), (11.7, 61.3, 1.8), (13.6, 63.7, 5.2),
+            (17.55, 73.0, 4.0), (20.3, 85.7, 4.0), (23.6, 116.6, 2.1), (25.5, 'kart', None)]
+    yap2('stanford', OUT + '/BirAdim_B03_Stanford.mp4', oku(S), plan, 27.76, 'v2_stanford.mp3',
+         ["6 GÜNDE NE", "OLDU?"], "Bölüm 3 · Stanford Hapishane Deneyi")
