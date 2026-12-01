@@ -9,6 +9,17 @@ def gizem_karti(ad, path):
     im = Image.fromarray(np.clip(a, 0, 255).astype('uint8')); d = ImageDraw.Draw(im)
     for x, y, s, c in [(160, 160, 24, ALTIN), (1760, 200, 20, YESIL), (150, 900, 20, YESIL), (1780, 880, 26, ALTIN)]:
         yildiz(d, x, y, s, c)
+    if ad == 'seyirci':
+        d.text((960, 150), "DUMANI KAÇ KİŞİ HABER VERDİ?", font=F("sans_b", 62), fill=MUREKKEP, anchor="mm")
+        for (x0, x1, bas) in [(200, 900, "Odada yalnızken"), (1020, 1720, "Kalabalık odada")]:
+            d.rounded_rectangle((x0, 280, x1, 860), 30, fill=(253, 238, 232), outline=KIRMIZI, width=8)
+            d.text(((x0 + x1) // 2, 350), bas, font=F("serif_i", 46), fill=GRI, anchor="mm")
+            d.text(((x0 + x1) // 2, 590), "%??", font=F("black", 210), fill=KIRMIZI, anchor="mm", stroke_width=8, stroke_fill=MUREKKEP)
+            kx, ky = x1 - 70, 310
+            d.rounded_rectangle((kx - 34, ky, kx + 34, ky + 52), 8, fill=MUREKKEP)
+            d.arc((kx - 24, ky - 34, kx + 24, ky + 18), 180, 360, fill=MUREKKEP, width=9)
+        d.text((960, 905), "cevap tam bölümde", font=F("sans_b", 46), fill=MUREKKEP, anchor="mm")
+        im.save(path); return
     if ad == 'stanford':
         d.text((960, 150), "YILLAR SONRA ORTAYA ÇIKAN GERÇEK", font=F("sans_b", 62), fill=MUREKKEP, anchor="mm")
         # arşiv dosyası
@@ -112,3 +123,11 @@ if __name__ == '__main__' and sys.argv[1] == 'stanford':
             (17.55, 73.0, 4.0), (20.3, 85.7, 4.0), (23.6, 116.6, 2.1), (25.5, 'kart', None)]
     yap2('stanford', OUT + '/BirAdim_B03_Stanford.mp4', oku(S), plan, 27.76, 'v2_stanford.mp3',
          ["6 GÜNDE NE", "OLDU?"], "Bölüm 3 · Stanford Hapishane Deneyi")
+
+if __name__ == '__main__' and sys.argv[1] == 'seyirci':
+    import json
+    kel = [{'t': x['text'], 's': x['start'], 'e': x['end']} for x in json.load(open('kel_seyirci.json')) if not x['text'].startswith('[')]
+    plan = [(0.0, 1.0, 9.0), (4.0, 5.0, 5.3), (7.1, 10.7, 1.8), (9.3, 56.2, 3.1), (12.7, 61.5, 4.8),
+            (17.0, 81.8, 4.0), (22.5, 'kart', None)]
+    yap2('seyirci', OUT + '/BirAdim_B04_Seyirci.mp4', kel, plan, 26.82, 'v2_seyirci.mp3',
+         ["KALABALIKTA", "KİM YARDIM EDER?"], "Bölüm 4 · Seyirci Etkisi")
