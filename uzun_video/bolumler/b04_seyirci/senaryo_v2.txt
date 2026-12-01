@@ -1,19 +1,31 @@
-[excited] Sokakta biri yere yığılıyor ve etrafta onlarca insan var... [curious] Sence yardım gelme ihtimali ne zaman daha yüksek: Yalnızken mi, kalabalıkta mı? [dramatically] Cevap seni şaşırtacak!
+[excited] Sana bir soru: Sokakta biri yere yığılıyor. [curious] Sence yardım gelme ihtimali ne zaman daha yüksek: Etrafta tek bir kişi varken mi, yoksa elli kişi varken mi? [laughs] "Tabii ki kalabalıkta" dedin, değil mi? [dramatically] Psikoloji bunun tam tersini söylüyor. Ama dur... bu hikâyenin sonunda bir sürpriz daha var!
 
-[curious] 1964, New York. Kitty Genovese adında genç bir kadın evinin önünde saldırıya uğruyor. Gazeteler "otuz sekiz kişi izledi, kimse yardım etmedi" diye yazıyor. [softly] Bu sayının abartıldığı sonradan anlaşıldı... ama soru psikologların aklına takıldı.
+[curious] Her şey 1964'te New York'ta başladı. Kitty Genovese adında genç bir kadın, gece evine dönerken saldırıya uğradı. Birkaç gün sonra gazeteler korkunç bir haber yaptı: "Otuz sekiz kişi pencereden izledi, kimse yardım etmedi!"
 
-[excited] John Darley ve Bibb Latané bir deney tasarladı. Gönüllüler bir odada anket dolduruyor... ve kapının altından duman girmeye başlıyor! [dramatically] Yalnız olanların çoğu hemen haber verdi. Ama odada kılını kıpırdatmayan iki kişi daha varken, haber verenler yüzde ona düştü!
+[softly] Bu haber bütün Amerika'yı sarstı. Yıllar sonra bu sayının çok abartıldığı ortaya çıktı. Aslında çok az kişi olayı net görmüştü, bazıları polisi aramıştı, bir komşu da Kitty'nin yanına koşmuştu. [curious] Ama haber, iki genç psikologun aklına bir soru soktu.
 
-[nervous] Başka bir deneyde biri sara krizi geçirdi. Yalnız olduğunu sanan herkes yardıma koştu. Ama kalabalık olduğunu sananların üçte birinden fazlası hiç yerinden kalkmadı!
+[excited] John Darley ve Bibb Latané şöyle düşündü: Belki insanlar kötü değil... belki de kalabalık, insanı farklı davranmaya itiyor. Ve bunu test etmek için çok zekice deneyler tasarladılar.
 
-[curious] Neden? Çünkü kalabalıkta sorumluluk dağılıyor: "Nasılsa biri arar." Ve herkes birbirine bakıyor: "Kimse panik yapmıyorsa, sorun yok demek."
+[curious] İlk deney: Gönüllüler bir odada sakin sakin anket dolduruyor. [nervous] Birden kapının altındaki havalandırmadan duman girmeye başlıyor. Duman yavaş yavaş odayı dolduruyor...
 
-[excited] Peki bu senin hayatında ne işe yarar? Üç şey!
+[dramatically] Odada tek başına olanların dörtte üçü kalkıp durumu haber verdi. Ama odada, aslında araştırmacıların ekibinden olan ve hiç tepki vermeyen iki kişi daha varken... haber verenlerin oranı yüzde ona düştü! İnsanlar duman içinde, gözlerini ovuşturarak anket doldurmaya devam etti!
 
-Bir: Yardıma ihtiyacın olursa tek bir kişiye seslen: "Sen, mavi montlu! Ambulans çağır!"
+[nervous] İkinci deney daha da çarpıcı. Gönüllüler ayrı odalarda, mikrofonla sohbet ediyor. Bir anda biri sara krizi geçirmeye başlıyor ve yardım istiyor. [dramatically] Kendini bu konuşmada yalnız sanan katılımcıların yüzde seksen beşi hemen koştu. Konuşmayı dört kişi daha dinliyor sananlarda bu oran yüzde otuz bire düştü!
 
-İki: Başkalarının bir şey yapacağını varsayma.
+[curious] Peki neden? Psikologlar üç sebep buldu. Bir: Sorumluluk dağılıyor. "Nasılsa biri arar." İki: Herkes birbirine bakıyor. "Kimse panik yapmıyorsa, sorun yok demek." Üç: Rezil olma korkusu. "Ya yanlış anladıysam?"
 
-Üç: İlk adımı sen at! Biri harekete geçince diğerleri de peşinden gelir.
+[excited] Ve işte söz verdiğim sürpriz! 2019'da araştırmacılar, üç farklı ülkede güvenlik kameralarına yansımış gerçek olayları inceledi. [dramatically] Sonuç: Olayların on tanesinden dokuzunda en az bir kişi yardıma koştu! Üstelik kalabalık büyüdükçe, yardım eden birinin çıkma ihtimali de arttı.
 
-[warmly] Kalabalık seni korumaz... ama bir kişinin cesareti herkesi harekete geçirebilir. Bir Adım'ı takip etmeyi unutma!
+[curious] Yani gerçek hayatta insanlar sandığımızdan çok daha iyi. Ama seyirci etkisi hâlâ gerçek: Her birimizin yardım etme ihtimali, kalabalıkta düşüyor. Bu yüzden o "biri" olmak önemli.
+
+[curious] Peki bütün bunlar senin hayatında ne işe yarar? [excited] Üç şey!
+
+Bir: Yardıma ihtiyacın olursa kalabalığa değil, tek bir kişiye seslen! "Sen, mavi montlu! Ambulans çağır!" Böylece sorumluluk dağılmaz.
+
+İki: "Nasılsa biri arar" deme! Herkes aynı şeyi düşündüğü için belki de kimse aramadı. Emin değilsen sen ara.
+
+Üç: İlk adımı sen at! Biri harekete geçince diğerleri de peşinden gelir. Kalabalığı harekete geçiren şey, tek bir kişinin cesaretidir.
+
+[dramatically] Seyirci etkisi bize şunu hatırlatıyor: Kalabalık seni korumaz... ama sen, kalabalığı harekete geçirebilirsin.
+
+[excited] Bir sonraki bölümde dört yaşındaki çocuklar, önlerindeki şekerle baş başa bırakıldı. Bu test yıllarca "başarının sırrı" olarak anlatıldı... ama gerçek bambaşka çıktı! Marshmallow testi! [warmly] Kaçırmamak için Bir Adım'ı takip etmeyi unutma!
