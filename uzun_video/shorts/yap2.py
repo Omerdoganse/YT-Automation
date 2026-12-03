@@ -9,6 +9,19 @@ def gizem_karti(ad, path):
     im = Image.fromarray(np.clip(a, 0, 255).astype('uint8')); d = ImageDraw.Draw(im)
     for x, y, s, c in [(160, 160, 24, ALTIN), (1760, 200, 20, YESIL), (150, 900, 20, YESIL), (1780, 880, 26, ALTIN)]:
         yildiz(d, x, y, s, c)
+    if ad == 'rosenhan':
+        d.text((960, 150), "ARŞİVDE NE BULUNDU?", font=F("sans_b", 66), fill=MUREKKEP, anchor="mm")
+        d.rounded_rectangle((330, 300, 1590, 880), 30, fill=(232, 210, 160), outline=MUREKKEP, width=6)
+        d.rounded_rectangle((330, 250, 800, 320), 18, fill=(232, 210, 160), outline=MUREKKEP, width=6)
+        d.text((565, 288), "ROSENHAN · 1973", font=F("sans_b", 36), fill=MUREKKEP, anchor="mm")
+        d.text((960, 470), "GİZLİ DOSYALAR", font=F("black", 110), fill=KIRMIZI, anchor="mm", stroke_width=6, stroke_fill=MUREKKEP)
+        for i, w in enumerate([760, 680, 720]):
+            d.rounded_rectangle((960 - w // 2, 590 + i * 70, 960 + w // 2, 630 + i * 70), 10, fill=MUREKKEP)
+        d.text((960, 830), "cevap tam bölümde", font=F("sans_b", 44), fill=MUREKKEP, anchor="mm")
+        kx, ky = 1480, 360
+        d.rounded_rectangle((kx - 50, ky, kx + 50, ky + 76), 12, fill=MUREKKEP)
+        d.arc((kx - 34, ky - 50, kx + 34, ky + 26), 180, 360, fill=MUREKKEP, width=12)
+        im.save(path); return
     if ad == 'marshmallow':
         d.text((960, 150), "BİLDİĞİMİZ HER ŞEY DEĞİŞTİ", font=F("sans_b", 64), fill=MUREKKEP, anchor="mm")
         d.rounded_rectangle((200, 280, 820, 860), 30, fill=(252, 249, 243), outline=MUREKKEP, width=5)
@@ -154,3 +167,11 @@ if __name__ == '__main__' and sys.argv[1] == 'marshmallow':
             (14.8, 82.0, 4.2), (18.3, 'kart', None)]
     yap2('marshmallow', OUT + '/BirAdim_B05_Marshmallow.mp4', kel, plan, 21.6, 'v2_marshmallow.mp3',
          ["BAŞARININ SIRRI", "BU MU?"], "Bölüm 5 · Marshmallow Testi")
+
+if __name__ == '__main__' and sys.argv[1] == 'rosenhan':
+    import json
+    kel = [{'t': x['text'], 's': x['start'], 'e': x['end']} for x in json.load(open('kel_rosenhan.json')) if not x['text'].startswith('[')]
+    plan = [(0.0, 0.5, 4.0), (4.7, 4.9, 2.0), (6.9, 36.0, 6.1), (10.6, 49.3, 2.9), (14.0, 85.0, 4.2),
+            (17.4, 91.0, 4.6), (19.6, 96.1, 2.6), (22.0, 108.5, 2.3), (24.6, 'kart', None)]
+    yap2('rosenhan', OUT + '/BirAdim_B06_Rosenhan.mp4', kel, plan, 24.6, 'v2_rosenhan.mp3',
+         ["SAĞLIKLIYDILAR", "AMA..."], "Bölüm 6 · Rosenhan Deneyi")
