@@ -4869,6 +4869,7 @@ def bekleyen_isleri_yap(log=print, asama=_bos):
 
 def _bekleyen_isleri_yap(dosya, isler, log, asama):
     kalan = []
+    _uzun_urller = {}
     for is_ in isler:
         try:
             if is_.get("is") == "nblm_olarak_isle":
@@ -4910,6 +4911,41 @@ def _bekleyen_isleri_yap(dosya, isler, log, asama):
                             yz = yz.astimezone()
                         kayit["plan_slot"] = _slot_anahtar(yz.astimezone())
                     youtube_yukle(kayit, "private" if yz else "public", yz, log)
+                continue
+            if is_.get("is") == "uzun_yukle":
+                # Claude'un hazırladığı uzun bölüm / Short: kayıt yoksa oluşturur, başlık-açıklama-kapakla yükler.
+                # Açıklamadaki {UZUN_URL}, aynı sırada önce yüklenen "uzun" anahtarlı videonun adresiyle değişir.
+                pk_ = profil_klasoru(AKTIF_PROFIL)
+                tam = lambda p: p if not p or os.path.isabs(p) else os.path.join(pk_, p)      # noqa: E731
+                dosya_ = tam(is_.get("dosya"))
+                if not os.path.exists(dosya_ or ""):
+                    raise RuntimeError(f"Video dosyası yok: {dosya_}")
+                kayit = next((k for k in gecmis_oku() if os.path.normcase(k.get("dosya") or "") == os.path.normcase(dosya_)), None)
+                if kayit and kayit.get("video_id"):
+                    log(f"[~] '{kayit.get('baslik')}' zaten yüklenmiş, iş atlandı.")
+                    if is_.get("anahtar"):
+                        _uzun_urller[is_["anahtar"]] = kayit.get("url")
+                    continue
+                aciklama_ = is_.get("aciklama", "")
+                for k_, u_ in _uzun_urller.items():
+                    aciklama_ = aciklama_.replace("{" + k_.upper() + "_URL}", u_ or "")
+                if "{" in aciklama_ and "_URL}" in aciklama_:
+                    raise RuntimeError("Açıklamadaki bağlantı için önce uzun videonun yüklenmesi gerekiyor.")
+                kayit = kayit or {"tarih": datetime.datetime.now().strftime("%Y%m%d%H%M%S%f"), "format": "claude_uzun"}
+                kayit.update(dosya=dosya_, baslik=is_.get("baslik", ""), aciklama=aciklama_,
+                             etiketler=is_.get("etiketler", []), yon=is_.get("yon", "yatay"),
+                             kapak=tam(is_.get("kapak")), onay_bekliyor=False, reddedildi=False)
+                gecmis_kaydet(kayit)
+                yz = None
+                if is_.get("yayin"):
+                    yz = datetime.datetime.fromisoformat(is_["yayin"])
+                    if yz.tzinfo is None:
+                        yz = yz.astimezone()
+                    if yz < datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=20):
+                        yz = None      # saati geçmişse hemen yayınla
+                youtube_yukle(kayit, "private" if yz else "public", yz, log)
+                if is_.get("anahtar"):
+                    _uzun_urller[is_["anahtar"]] = kayit.get("url")
                 continue
             if is_.get("is") == "icerik_dogrula":
                 kayit = next((k for k in gecmis_oku() if k.get("tarih") == is_.get("tarih")), None)

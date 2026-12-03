@@ -36,7 +36,8 @@ FX, FY, FW, FH = 40, 700, 1000, 562   # video çerçevesi
 
 def arka(baslik, bolum):
     im = kagit(); d = ImageDraw.Draw(im)
-    r = Image.open(OUT + '/rozet_biradim.png').convert('RGBA'); r.thumbnail((230, 84))
+    _rz = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'varliklar', 'rozet.png')
+    r = Image.open(_rz if os.path.exists(_rz) else OUT + '/rozet_biradim.png').convert('RGBA'); r.thumbnail((230, 84))
     im.paste(r, ((W - r.width) // 2, 150), r)
     d.text((W // 2, 300), "PSİKOLOJİNİN EN ÜNLÜ DENEYLERİ", font=F("sans_b", 34), fill=KIRMIZI, anchor="mm")
     d.text((W // 2, 348), bolum, font=F("serif_i", 40), fill=GRI, anchor="mm")

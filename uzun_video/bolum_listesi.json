@@ -1,0 +1,27 @@
+{
+  "seri": "Psikolojinin En Ünlü Deneyleri",
+  "yapilanlar": [
+    {"no": 1, "konu": "Milgram İtaat Deneyi", "klasor": "b01_milgram"},
+    {"no": 2, "konu": "Asch Uyum Deneyi", "klasor": "b02_asch"},
+    {"no": 3, "konu": "Stanford Hapishane Deneyi", "klasor": "b03_stanford"},
+    {"no": 4, "konu": "Seyirci Etkisi (Darley & Latané)", "klasor": "b04_seyirci"},
+    {"no": 5, "konu": "Marshmallow Testi (Mischel)", "klasor": "b05_marshmallow"}
+  ],
+  "siradakiler": [
+    {"no": 6, "konu": "Pygmalion Etkisi (Rosenthal & Jacobson, 1968)", "not": "Bölüm 5'in sonunda duyuruldu: öğretmenlere rastgele seçilmiş öğrencilerin 'parlak zekâlı' olduğu söylendi."},
+    {"no": 7, "konu": "Bilişsel Çelişki: 1 dolar / 20 dolar deneyi (Festinger & Carlsmith, 1959)"},
+    {"no": 8, "konu": "Görünmez Goril / Seçici Dikkat (Simons & Chabris, 1999)"},
+    {"no": 9, "konu": "Sahte Anılar: Alışveriş Merkezinde Kaybolmak (Loftus)"},
+    {"no": 10, "konu": "Robbers Cave: Yaz Kampında Düşmanlık ve Barış (Sherif, 1954)"},
+    {"no": 11, "konu": "Bobo Bebek: Taklitle Öğrenme (Bandura, 1961)"},
+    {"no": 12, "konu": "Öğrenilmiş Çaresizlik (Seligman)"},
+    {"no": 13, "konu": "Harlow'un Maymunları: Sevginin Bilimi"},
+    {"no": 14, "konu": "Rosenhan: Akıl Hastanesinde Sağlıklılar (1973)"},
+    {"no": 15, "konu": "Hawthorne Etkisi: İzlendiğini Bilmek"},
+    {"no": 16, "konu": "Plasebo Etkisi"},
+    {"no": 17, "konu": "Pavlov'un Köpekleri: Koşullanma"},
+    {"no": 18, "konu": "Küçük Albert: Korku Öğrenilebilir mi? (Watson, 1920)"},
+    {"no": 19, "konu": "Çapa Etkisi (Tversky & Kahneman)"},
+    {"no": 20, "konu": "İyi Samiriyeli Deneyi: Acelesi Olan Rahipler (Darley & Batson, 1973)"}
+  ]
+}
