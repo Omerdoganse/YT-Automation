@@ -9,6 +9,21 @@ def gizem_karti(ad, path):
     im = Image.fromarray(np.clip(a, 0, 255).astype('uint8')); d = ImageDraw.Draw(im)
     for x, y, s, c in [(160, 160, 24, ALTIN), (1760, 200, 20, YESIL), (150, 900, 20, YESIL), (1780, 880, 26, ALTIN)]:
         yildiz(d, x, y, s, c)
+    if ad == 'marshmallow':
+        d.text((960, 150), "BİLDİĞİMİZ HER ŞEY DEĞİŞTİ", font=F("sans_b", 64), fill=MUREKKEP, anchor="mm")
+        d.rounded_rectangle((200, 280, 820, 860), 30, fill=(252, 249, 243), outline=MUREKKEP, width=5)
+        d.text((510, 350), "Eskiden", font=F("serif_i", 46), fill=GRI, anchor="mm")
+        d.text((510, 520), "Sabır =", font=F("serif", 110), fill=MUREKKEP, anchor="mm")
+        d.text((510, 660), "Başarı", font=F("serif", 110), fill=MUREKKEP, anchor="mm")
+        d.line([(260, 760), (760, 420)], fill=KIRMIZI, width=14)
+        d.rounded_rectangle((960, 280, 1720, 860), 30, fill=(253, 238, 232), outline=KIRMIZI, width=8)
+        d.text((1340, 350), "2012'den sonra", font=F("serif_i", 46), fill=GRI, anchor="mm")
+        d.text((1340, 590), "???", font=F("black", 230), fill=KIRMIZI, anchor="mm", stroke_width=8, stroke_fill=MUREKKEP)
+        d.text((1340, 790), "cevap tam bölümde", font=F("sans_b", 44), fill=MUREKKEP, anchor="mm")
+        kx, ky = 1640, 330
+        d.rounded_rectangle((kx - 40, ky, kx + 40, ky + 60), 10, fill=MUREKKEP)
+        d.arc((kx - 28, ky - 40, kx + 28, ky + 20), 180, 360, fill=MUREKKEP, width=10)
+        im.save(path); return
     if ad == 'seyirci':
         d.text((960, 150), "DUMANI KAÇ KİŞİ HABER VERDİ?", font=F("sans_b", 62), fill=MUREKKEP, anchor="mm")
         for (x0, x1, bas) in [(200, 900, "Odada yalnızken"), (1020, 1720, "Kalabalık odada")]:
@@ -131,3 +146,11 @@ if __name__ == '__main__' and sys.argv[1] == 'seyirci':
             (17.0, 81.8, 4.0), (22.5, 'kart', None)]
     yap2('seyirci', OUT + '/BirAdim_B04_Seyirci.mp4', kel, plan, 26.82, 'v2_seyirci.mp3',
          ["KALABALIKTA", "KİM YARDIM EDER?"], "Bölüm 4 · Seyirci Etkisi")
+
+if __name__ == '__main__' and sys.argv[1] == 'marshmallow':
+    import json
+    kel = [{'t': x['text'], 's': x['start'], 'e': x['end']} for x in json.load(open('kel_marshmallow.json')) if not x['text'].startswith('[')]
+    plan = [(0.0, 1.0, 8.5), (2.7, 36.1, 4.2), (7.0, 9.9, 0.8), (8.2, 66.0, 5.0), (11.6, 71.4, 3.7),
+            (14.8, 82.0, 4.2), (18.3, 'kart', None)]
+    yap2('marshmallow', OUT + '/BirAdim_B05_Marshmallow.mp4', kel, plan, 21.6, 'v2_marshmallow.mp3',
+         ["BAŞARININ SIRRI", "BU MU?"], "Bölüm 5 · Marshmallow Testi")
