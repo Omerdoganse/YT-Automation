@@ -30,14 +30,14 @@
       "no": 6,
       "konu": "Rosenhan Deneyi: Akıl Hastanesinde Sağlıklı Olmak (1973)",
       "klasor": "b06_rosenhan"
-    }
-  ],
-  "siradakiler": [
+    },
     {
       "no": 7,
       "konu": "Pygmalion Etkisi (Rosenthal & Jacobson, 1968)",
-      "not": "Bölüm 6 (Rosenhan) sonunda duyuruldu: öğretmenlere rastgele seçilmiş öğrencilerin 'dahi' olduğu söylendi."
-    },
+      "klasor": "b07_pygmalion"
+    }
+  ],
+  "siradakiler": [
     {
       "no": 8,
       "konu": "Bilişsel Çelişki: 1 dolar / 20 dolar deneyi (Festinger & Carlsmith, 1959)"

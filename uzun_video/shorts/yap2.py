@@ -9,6 +9,17 @@ def gizem_karti(ad, path):
     im = Image.fromarray(np.clip(a, 0, 255).astype('uint8')); d = ImageDraw.Draw(im)
     for x, y, s, c in [(160, 160, 24, ALTIN), (1760, 200, 20, YESIL), (150, 900, 20, YESIL), (1780, 880, 26, ALTIN)]:
         yildiz(d, x, y, s, c)
+    if ad == 'pygmalion':
+        d.text((960, 150), "8 AYDA ZEKÂLARI NE KADAR ARTTI?", font=F("sans_b", 60), fill=MUREKKEP, anchor="mm")
+        for (x0, x1, bas) in [(200, 900, "“Dâhi” denen çocuklar"), (1020, 1720, "Diğer çocuklar")]:
+            d.rounded_rectangle((x0, 280, x1, 860), 30, fill=(253, 238, 232), outline=KIRMIZI, width=8)
+            d.text(((x0 + x1) // 2, 350), bas, font=F("serif_i", 46), fill=GRI, anchor="mm")
+            d.text(((x0 + x1) // 2, 590), "+??", font=F("black", 210), fill=KIRMIZI, anchor="mm", stroke_width=8, stroke_fill=MUREKKEP)
+            kx, ky = x1 - 70, 310
+            d.rounded_rectangle((kx - 34, ky, kx + 34, ky + 52), 8, fill=MUREKKEP)
+            d.arc((kx - 24, ky - 34, kx + 24, ky + 18), 180, 360, fill=MUREKKEP, width=9)
+        d.text((960, 905), "cevap tam bölümde", font=F("sans_b", 46), fill=MUREKKEP, anchor="mm")
+        im.save(path); return
     if ad == 'rosenhan':
         d.text((960, 150), "ARŞİVDE NE BULUNDU?", font=F("sans_b", 66), fill=MUREKKEP, anchor="mm")
         d.rounded_rectangle((330, 300, 1590, 880), 30, fill=(232, 210, 160), outline=MUREKKEP, width=6)
@@ -175,3 +186,11 @@ if __name__ == '__main__' and sys.argv[1] == 'rosenhan':
             (17.4, 91.0, 4.6), (19.6, 96.1, 2.6), (22.0, 108.5, 2.3), (24.6, 'kart', None)]
     yap2('rosenhan', OUT + '/BirAdim_B06_Rosenhan.mp4', kel, plan, 24.6, 'v2_rosenhan.mp3',
          ["SAĞLIKLIYDILAR", "AMA..."], "Bölüm 6 · Rosenhan Deneyi")
+
+if __name__ == '__main__' and sys.argv[1] == 'pygmalion':
+    import json
+    kel = [{'t': x['text'], 's': x['start'], 'e': x['end']} for x in json.load(open('kel_pygmalion.json')) if not x['text'].startswith('[')]
+    plan = [(0.0, 0.5, 4.6), (4.6, 9.0, 4.4), (9.0, 54.5, 4.0), (13.0, 66.7, 2.6), (15.6, 70.3, 2.1),
+            (17.9, 104.8, 2.6), (20.6, 'kart', None)]
+    yap2('pygmalion', OUT + '/BirAdim_B07_Pygmalion.mp4', kel, plan, 20.85, 'v2_pygmalion.mp3',
+         ["SANA İNANSALAR", "NE OLURDU?"], "Bölüm 7 · Pygmalion Etkisi")
