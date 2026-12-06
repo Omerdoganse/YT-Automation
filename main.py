@@ -4988,6 +4988,12 @@ def _bekleyen_isleri_yap(dosya, isler, log, asama):
         except Exception as e:
             is_["deneme"] = int(is_.get("deneme", 0)) + 1
             log(f"[X] İş başarısız ({is_.get('deneme')}. deneme): {str(e)[:200]}")
+            try:
+                with open(os.path.join(GECICI, "isler_hata.txt"), "a", encoding="utf-8") as f_:
+                    f_.write(f"{datetime.datetime.now():%d.%m %H:%M:%S} {is_.get('is')} {is_.get('video_id') or is_.get('dosya') or ''}: "
+                             f"{type(e).__name__}: {str(e)[:500]}\n")
+            except OSError:
+                pass
             if is_["deneme"] < 3:
                 kalan.append(is_)
     _json_yaz(dosya, kalan)
