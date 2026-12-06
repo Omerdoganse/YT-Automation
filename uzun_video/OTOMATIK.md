@@ -25,17 +25,16 @@ Kalite çıtası: Bölüm 1-5 (Milgram, Asch, Stanford, Seyirci, Marshmallow). D
    - Yapı: kanca sorusu ("…sen ne yapardın?") + "sonunda sürpriz var" → yer/yıl/kişi → düzenek → olanlar → sonuç rakamları → neden → sürpriz (eleştiri/tekrar) → "Peki bu senin hayatında ne işe yarar? Üç şey!" → "Bir: …" / "İki: …" / "Üç: …" (her biri ayrı paragraf) → tek cümlelik kapanış dersi → sıradaki bölüm duyurusu (listedeki bir sonraki konu) + "Kaçırmamak için Bir Adım'ı takip etmeyi unutma!".
    - Paragraflar boş satırla ayrılır. Her paragraf bir sahnedir.
 6. Seslendir (tek çekim), mp3'ü `ses_v2.mp3` olarak indir, transcript'i al → `kelimeler_v2.json` (type=word olanlar, etiketler dahil; kur.py etiketleri kendisi atar).
-7. `sahne_mod.py` yaz: `from sahneler import *`; `TETIK` (paragraf başına [None, "kelime", …]; kelimeler paragraftaki tam token, sırayla) ve `SAHNELER` (fonksiyon(k) → 2016x1134 PIL görüntüsü).
-   - Stil: krem kâğıt, el çizimi figürler (insan), kart(), baloncuk(), bar_grafik(), ders_bas(), baslik(). Kırmızı, altın ve yeşil vurgular.
-   - İlk sahnenin son durumu: "PSİKOLOJİNİN EN ÜNLÜ DENEYLERİ" + "Bölüm N · Konu" başlık kartı.
-   - Yazı ve etiketleri tuvalde y ≤ 900'de tut (altta altyazı var).
-   - Her durumu çiz, 6'lı ızgara önizleme yapıp Read ile BAK, çakışma ya da taşma varsa düzelt.
-8. `python3 ../arac/kur.py .` (≈5 dk) → `ffmpeg -f concat -safe 0 -i sahne/liste.txt -c copy gorsel.mp4` → 6 kontrol karesini altyazılı çıkar, BAK → son birleştirme:
-   ```
-   T=$(python3 -c "import json;p=json.load(open('sahne/plan.json'));print(round(p['sahne'][-1]['b'],3))"); MS=$(python3 -c "print(int($T*1000))")
-   ffmpeg -y -v error -i gorsel.mp4 -i ust.png -i ses_v2.mp3 -i kapanis_sesi.mp3 -filter_complex "[0:v]subtitles=altyazi.ass[s];[s][1:v]overlay=0:0:enable='lt(t,$T)',format=yuv420p[v];[3:a]adelay=$MS|$MS[o];[2:a][o]amix=inputs=2:duration=longest:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]" -map "[v]" -map "[a]" -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p -r 30 -c:a aac -b:a 192k -movflags +faststart tmp_out.mp4
-   ```
-   Çıktı: `/mnt/user-data/outputs/BirAdim_BNN_<Ad>.mp4`. Bölüm saatleri `sahne/plan.json`'daki 'a' değerleri.
+7. GÖRSEL: Motion Canvas (Aralık 2026'dan beri varsayılan; eski PIL yolu yalnızca Motion Canvas çalışmazsa yedek).
+   Kit: `uzun_video/mc/` (`src/lib.tsx` ortak bileşenler, `hazirla.py`, `render.cjs`, `birlestir.sh`). Tam örnek: `uzun_video/bolumler/b08_celiski/bolum.tsx` — yazmadan önce BAŞTAN SONA oku.
+   - Kurulum (bir kez): `cd uzun_video/mc && npm i`. Sunucu: `nohup npx vite > /tmp/vite.log 2>&1 &` (port 9000).
+   - Bölüm klasörüne `bolum.tsx` yaz: `makeScene2D`, her paragraf için ayrı kök düğüm (`yeniKok()` opacity 0 ile başlar, `gec(p, r)` ile geçiş), zamanlama yalnızca `K(paragraf, "kelime", n)` / `P(paragraf)` + `until()` ile.
+   - CANLILIK KURALI: ekranda 2–3 saniyeden uzun hiçbir şey kıpırdamadan durmasın. Her cümlede en az bir hareket: düşen/kayan noktalar, sayan sayaçlar, çizilen çizgiler, açılan balonlar, çarpan damgalar, kol sallayan figürler, sırayla beliren öğeler. Sayılar söylendiği anda sayarak gelsin. İlk 5 saniye en çarpıcı kısım.
+   - İlk paragrafın son durumu: `baslikKarti(view, N, konu, alt)`. Yazıları y ≤ 360'ta tut (altta altyazı var; tuval merkezli, 1920x1080). Sol üst köşe rozette (ders başlıklarını y≈-370'e koy).
+   - `python3 hazirla.py <bölüm klasörü>` (paragraf/kelime sayısını doğrular, `src/bolum.tsx`'i kopyalar) → `npx tsc --noEmit -p .` → `node render.cjs` (~6 dk, "kare N" yazar; HATA çıkarsa düzelt).
+   - 12-15 kontrol karesini `output/project/NNNNNN.png`'den ızgara yapıp Read ile BAK: üst üste binen sahne, erken görünen öğe, yazı taşması, bozuk metin geçişi (Txt.text tween'i KULLANMA, eskisini söndür/yenisini getir).
+   - `bash birlestir.sh <bölüm klasörü> /mnt/user-data/outputs/BirAdim_BNN_<Ad>.mp4` (kapanış kartı + ses + loudnorm). Bölüm saatleri: `P(p)` değerleri (src/kelimeler.json'daki paragrafın ilk kelimesi).
+8. (Yedek PIL yolu) `sahne_mod.py` + `kur.py` — yalnızca Motion Canvas render'ı başarısız olursa; nedenini özete yaz.
 9. Kapak 1280x720: solda kalın Inter-Black büyük yazı (beyaz/kırmızı, koyu kontur), altında koyu şeritte konu adı, sağda sahne çizimi, sol altta rozet. Read ile BAK (yazı figürü örtmemeli). → `BirAdim_BNN_<Ad>_kapak.jpg`.
 10. Short (≈25-32 sn, MERAK odaklı; cevabı ASLA verme):
     - Ayrı bir seslendirme: kanca sorusu → gerilim → "ama…" → "Ne olduğunu tam bölümde anlattım. Hemen aşağıdaki videoya dokun!"

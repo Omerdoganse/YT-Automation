@@ -1,0 +1,3 @@
+{"name":"biradim-mc","private":true,"type":"module",
+ "devDependencies":{"@motion-canvas/2d":"3.17.2","@motion-canvas/core":"3.17.2","@motion-canvas/ui":"3.17.2",
+  "@motion-canvas/vite-plugin":"3.17.2","vite":"^4.5.0","typescript":"^5.0.0"}}
