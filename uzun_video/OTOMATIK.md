@@ -51,7 +51,7 @@ Kalite çıtası: Bölüm 1-5 (Milgram, Asch, Stanford, Seyirci, Marshmallow). D
     {"is":"uzun_yukle","dosya":"uzun\\BirAdim_Shorts_ad.mp4","yon":"dikey","baslik":"… #psikoloji #shorts",
      "aciklama":"▶️ Tam bölüm: {UZUN_URL}\n\n…","etiketler":["…"],"yayin":"(ertesi gün)T20:00:00+03:00"}
     ```
-    - Uyarı: uygulama işi yayın saatinden 20 dk sonraya kadar işlemezse videoyu hemen herkese açık yayınlar.
+    - Uyarı: uygulama işi yayın saatine 20 dakikadan az kala işlerse videoyu hemen herkese açık yayınlar.
     - Uzun video çalışma günü 20:00'de, Short ertesi gün 20:00'de yayınlansın (gizli yüklenir, YouTube o saatte yayınlar).
     - `{UZUN_URL}`, aynı turda önce yüklenen "uzun" anahtarlı videonun adresiyle değişir. İki iş aynı turda sırayla olmalı.
     - Shorts Stüdyo uygulaması açıkken ya da gece görevi çalışırken bu işleri yapar.
