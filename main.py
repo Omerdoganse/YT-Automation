@@ -7680,6 +7680,65 @@ def arayuzu_baslat():
                 ui(lambda: son_goster(yeni[-1]))
             ui(lambda: durum["sayfa"] == "panel" and panel_yenile())
         is_baslat(is_, mod="uret", baslik_="Hazır videolar ekleniyor", fmt="kisa")
+    def paket_ekle():
+        if durum["mesgul"]:
+            uw_goster()
+            return
+        from tkinter import filedialog
+        secilen = filedialog.askopenfilenames(
+            parent=p, title="Paketleri seç: .zip dosyaları ya da her paketin içindeki videoyu seç (birden fazla olur)",
+            filetypes=[("Paket (zip) ya da video", "*.zip *.mp4 *.mov *.webm *.mkv *.m4v"), ("Tümü", "*.*")])
+        if not secilen:
+            return
+        secilen = list(secilen)
+
+        def is_():
+            hedef_kok = hazir_klasoru()
+            os.makedirs(hedef_kok, exist_ok=True)
+            kopyalanan = set()
+            for f_ in secilen:
+                iptal_kontrol()
+                try:
+                    if f_.lower().endswith(".zip"):
+                        hedef = os.path.join(hedef_kok, os.path.basename(f_))
+                        if os.path.exists(hedef):
+                            kok_, uz_ = os.path.splitext(hedef)
+                            hedef = f"{kok_}_{datetime.datetime.now():%H%M%S}{uz_}"
+                        shutil.copy2(f_, hedef)
+                    else:
+                        # videonun bulunduğu klasör = paket (video + kapak + açıklama)
+                        kaynak = os.path.dirname(f_)
+                        if kaynak in kopyalanan:
+                            continue
+                        kopyalanan.add(kaynak)
+                        hedef = os.path.join(hedef_kok, os.path.basename(kaynak) or "paket")
+                        if os.path.exists(hedef):
+                            hedef += f"_{datetime.datetime.now():%H%M%S}"
+                        os.makedirs(hedef)
+                        for ad_ in os.listdir(kaynak):
+                            y_ = os.path.join(kaynak, ad_)
+                            if os.path.isfile(y_) and ad_.lower().endswith(VIDEO_UZ + RESIM_UZ + (".txt", ".md", ".json")):
+                                shutil.copy2(y_, os.path.join(hedef, ad_))
+                    log(f"[+] Paket eklendi: {os.path.basename(f_)}")
+                except IptalHatasi:
+                    raise
+                except Exception as e:
+                    log(f"[X] {os.path.basename(f_)} eklenemedi: {str(e)[:200]}")
+            yeni = hazir_paketleri_al(log, asama)
+            asama(f"{len(yeni)} paket yayın sırasına eklendi", 100)
+            if yeni:
+                ui(lambda: son_goster(yeni[-1]))
+                ui(lambda: messagebox.showinfo(
+                    "Paketler eklendi", f"{len(yeni)} paket yayın sırasına alındı:\n\n"
+                    + "\n".join("• " + k.get("baslik", "") for k in yeni[:12])
+                    + "\n\nPlan boş yayın saatlerine sırayla yükleyecek."))
+            ui(lambda: durum["sayfa"] == "panel" and panel_yenile())
+        is_baslat(is_, mod="uret", baslik_="Paketler ekleniyor", fmt="kisa")
+    _pe = Dugme(ks, "📦  Paket ekle", tur="ikincil", boy="kucuk", command=paket_ekle)
+    _pe.pack(side="right", padx=(px(10), 0))
+    bilgi_yanina(_pe, "Hazır paketlerini seçersin: .zip dosyası ya da her paketin klasöründeki video. Paketteki "
+                      "kapak resmi ve açıklama/başlık olduğu gibi kullanılır, video değiştirilmez; yayın planı boş "
+                      "saatlere sırayla yükler.")
     _he = Dugme(ks, "📥  Hazır video ekle", tur="ikincil", boy="kucuk", command=hazir_ekle)
     _he.pack(side="right", padx=(px(10), 0))
     bilgi_yanina(_he, "Kendi hazırladığın bitmiş videoları seçersin. Program sadece başlık, açıklama ve etiket yazar; "
