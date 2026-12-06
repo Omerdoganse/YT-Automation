@@ -1,4 +1,8 @@
 @echo off
-rem Shorts Studyo'yu konsol penceresi olmadan baslatir.
+rem Shorts Studyoyu konsol penceresi olmadan baslatir.
+rem python/pythonw yerine tam yol: Microsoft Store kisayolu PATHte once gelirse program acilmiyordu.
 cd /d "%~dp0"
-start "" pythonw main.py %*
+set "PYW=%LOCALAPPDATA%\Python\bin\pythonw.exe"
+if not exist "%PYW%" set "PYW=%LOCALAPPDATA%\Python\pythoncore-3.12-64\pythonw.exe"
+if not exist "%PYW%" set "PYW=pythonw"
+start "" "%PYW%" main.py %*
