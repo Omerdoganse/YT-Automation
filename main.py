@@ -4947,6 +4947,27 @@ def _bekleyen_isleri_yap(dosya, isler, log, asama):
                 if is_.get("anahtar"):
                     _uzun_urller[is_["anahtar"]] = kayit.get("url")
                 continue
+            if is_.get("is") == "hemen_yayinla":
+                # Zamanlanmış (gizli + publishAt) videoyu hemen herkese açık yapar. video_id veya url verilir.
+                vid = is_.get("video_id") or re.split(r"[/=]", (is_.get("url") or "").rstrip("/"))[-1]
+                if not vid:
+                    raise RuntimeError("hemen_yayinla: video_id yok")
+                yt = yt_servis(True, log)
+                r = yt.videos().list(part="status", id=vid).execute()
+                if not r.get("items"):
+                    raise RuntimeError(f"Video bulunamadı: {vid}")
+                st = r["items"][0]["status"]
+                for alan in ("uploadStatus", "failureReason", "rejectionReason", "madeForKids", "publishAt"):
+                    st.pop(alan, None)
+                st["privacyStatus"] = "public"
+                yt.videos().update(part="status", body={"id": vid, "status": st}).execute()
+                k = next((x for x in gecmis_oku() if x.get("video_id") == vid), None)
+                if k:
+                    k.update(gizlilik="public", yayin_zamani=None)
+                    k.pop("plan_slot", None)
+                    gecmis_kaydet(k)
+                log(f"[✓] Hemen yayınlandı: {(k or {}).get('baslik') or vid}")
+                continue
             if is_.get("is") == "icerik_dogrula":
                 kayit = next((k for k in gecmis_oku() if k.get("tarih") == is_.get("tarih")), None)
                 if kayit and not kayit.get("video_id") and not kayit.get("reddedildi"):
