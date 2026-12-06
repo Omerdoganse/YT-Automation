@@ -4515,11 +4515,196 @@ Yanıtı YALNIZCA şu JSON biçiminde ver: {{"baslik": "...", "aciklama": "...",
     return baslik, aciklama[:4900], etiketler
 
 
+PAKET_ARSIV = "_paketler"      # zip paketlerinin açıldığı alt klasör (hazir_videolar içinde)
+
+
+def _paket_metin_oku(yol_):
+    for kod in ("utf-8-sig", "utf-16", "cp1254", "latin-1"):
+        try:
+            with open(yol_, encoding=kod) as f:
+                return f.read().strip()
+        except (UnicodeError, OSError):
+            continue
+    return ""
+
+
+def _paket_meta(klasor, video, log=print):
+    """Paketin içindeki metin/JSON dosyalarından başlık, açıklama ve etiketleri çıkarır.
+    Desteklenen: bilgi.json ({"baslik"/"title", "aciklama"/"description", "etiketler"/"tags"}),
+    adında 'baslik'/'title' geçen .txt (başlık), 'etiket'/'tag' geçen .txt (etiketler), diğer .txt/.md (açıklama).
+    Açıklama metninde 'Başlık:' / 'Açıklama:' / 'Etiketler:' satırları da tanınır. Başlık yoksa ilk kısa satır alınır."""
+    kok = os.path.splitext(os.path.basename(video))[0].lower()
+    metinler = sorted(f for f in os.listdir(klasor) if f.lower().endswith((".txt", ".md", ".json")))
+    # aynı klasörde birden çok video varsa önce videoyla aynı adlı dosyalar
+    ayni = [f for f in metinler if os.path.splitext(f)[0].lower().startswith(kok)]
+    metinler = ayni or metinler
+    baslik, aciklama, etiketler = "", "", []
+    for f in metinler:
+        yol_ = os.path.join(klasor, f)
+        ad = f.lower()
+        if ad.endswith(".json"):
+            try:
+                v = json.loads(_paket_metin_oku(yol_) or "{}")
+            except ValueError:
+                continue
+            if isinstance(v, dict):
+                baslik = baslik or str(v.get("baslik") or v.get("başlık") or v.get("title") or "").strip()
+                aciklama = aciklama or str(v.get("aciklama") or v.get("açıklama") or v.get("description") or "").strip()
+                e_ = v.get("etiketler") or v.get("tags") or []
+                etiketler = etiketler or ([x.strip() for x in e_.split(",")] if isinstance(e_, str) else list(e_))
+            continue
+        metin = _paket_metin_oku(yol_)
+        if not metin:
+            continue
+        if "baslik" in ad or "başlık" in ad or "title" in ad:
+            baslik = baslik or metin.splitlines()[0].strip()
+        elif "etiket" in ad or "tag" in ad:
+            etiketler = etiketler or [x.strip().lstrip("#") for x in re.split(r"[,\n]", metin) if x.strip()]
+        elif not aciklama:
+            aciklama = metin
+    # açıklama içindeki "Başlık:" / "Açıklama:" / "Etiketler:" satırları
+    if aciklama:
+        satirlar, govde, bolum = aciklama.splitlines(), [], None
+        for st in satirlar:
+            m = re.match(r"^\s*(başlık|baslik|title|açıklama|aciklama|description|etiketler|etiket|tags)\s*[:：]\s*(.*)$",
+                         st, re.I)
+            if m:
+                anah, deger = m.group(1).lower(), m.group(2).strip()
+                if anah in ("başlık", "baslik", "title"):
+                    baslik = baslik or deger
+                    bolum = None
+                elif anah in ("etiketler", "etiket", "tags"):
+                    etiketler = etiketler or [x.strip().lstrip("#") for x in deger.split(",") if x.strip()]
+                    bolum = None
+                else:
+                    bolum = "ac"
+                    if deger:
+                        govde.append(deger)
+                continue
+            govde.append(st)
+        aciklama = "\n".join(govde).strip()
+    if not baslik and aciklama:
+        ilk = aciklama.splitlines()[0].strip()
+        if 0 < len(ilk) <= 100:
+            baslik = ilk
+            aciklama = "\n".join(aciklama.splitlines()[1:]).strip()
+    baslik = re.sub(r"\s+", " ", baslik).strip()
+    if not etiketler and aciklama:
+        etiketler = [h.lstrip("#") for h in re.findall(r"#[\wçğıöşüÇĞİÖŞÜ]+", aciklama)]
+    etiketler = [e for e in dict.fromkeys(e.strip() for e in etiketler) if e][:15]
+    return baslik, aciklama[:4900], etiketler
+
+
+def _paket_kapak(klasor, video):
+    """Paketteki kapak resmini YouTube'un kabul ettiği JPG'ye (en fazla 2 MB, 1280 geniş) çevirir."""
+    resimler = _dosyalar(klasor, RESIM_UZ)
+    if not resimler:
+        return None
+    kok = os.path.splitext(os.path.basename(video))[0].lower()
+    tercih = sorted(resimler, key=lambda r: (
+        not os.path.splitext(os.path.basename(r))[0].lower().startswith(kok),
+        not any(x in os.path.basename(r).lower() for x in ("kapak", "thumb", "cover", "kucuk")),
+        -os.path.getsize(r)))
+    kaynak = tercih[0]
+    hedef = os.path.join(GECICI, "paket_kapak_" + hashlib.md5(kaynak.encode("utf-8")).hexdigest()[:12] + ".jpg")
+    for q in (2, 4, 7):
+        subprocess.run([FFMPEG, "-y", "-v", "error", "-i", kaynak, "-vf", "scale='min(1280,iw)':-2",
+                        "-q:v", str(q), hedef], capture_output=True, creationflags=NO_WINDOW)
+        if os.path.exists(hedef) and os.path.getsize(hedef) < 2 * 1024 * 1024:
+            return hedef
+    return hedef if os.path.exists(hedef) else kaynak
+
+
+def hazir_paketleri_al(log=print, asama=_bos):
+    """'hazir_videolar' içindeki paketleri (her biri bir klasör ya da .zip: video + kapak resmi + açıklama metni)
+    olduğu gibi yayın sırasına alır. Video işlenmez, rozet eklenmez, onay beklemez; plan boş saatlere yükler."""
+    klasor = hazir_klasoru()
+    os.makedirs(klasor, exist_ok=True)
+    arsiv = os.path.join(klasor, PAKET_ARSIV)
+    import zipfile
+    for z in _dosyalar(klasor, (".zip",)):
+        hedef = os.path.join(arsiv, os.path.splitext(os.path.basename(z))[0])
+        try:
+            if not os.path.isdir(hedef):
+                with zipfile.ZipFile(z) as zf:
+                    zf.extractall(hedef)
+            os.makedirs(os.path.join(arsiv, "_zip"), exist_ok=True)
+            shutil.move(z, os.path.join(arsiv, "_zip", os.path.basename(z)))
+            log(f"[+] Paket açıldı: {os.path.basename(z)}")
+        except Exception as e:
+            log(f"[X] {os.path.basename(z)} açılamadı: {str(e)[:150]}")
+    paket_klasorleri = []
+    for kok in (klasor, arsiv):
+        if not os.path.isdir(kok):
+            continue
+        for ad in sorted(os.listdir(kok)):
+            yol_ = os.path.join(kok, ad)
+            if os.path.isdir(yol_) and not ad.startswith("_"):
+                paket_klasorleri.append(yol_)
+    bilinen = {os.path.abspath(g.get("dosya") or "") for g in gecmis_oku()}
+    yeni = []
+    for pk in paket_klasorleri:
+        # paket içinde tek seviye alt klasör olabilir (zip'ten çıkan klasör gibi)
+        yer_ = pk
+        if not _dosyalar(pk, VIDEO_UZ):
+            alt = [os.path.join(pk, a) for a in os.listdir(pk) if os.path.isdir(os.path.join(pk, a))]
+            yer_ = next((a for a in alt if _dosyalar(a, VIDEO_UZ)), pk)
+        for v in _dosyalar(yer_, VIDEO_UZ):
+            if os.path.abspath(v) in bilinen:
+                continue
+            iptal_kontrol()
+            try:
+                baslik, aciklama, etiketler = _paket_meta(yer_, v, log)
+                if not baslik:
+                    log(f"[~] {os.path.basename(pk)}: başlık bulunamadı, videodan yazdırılıyor.")
+                    baslik, ac_, et_ = hazir_meta_uret("", os.path.basename(pk), log)
+                    aciklama = aciklama or ac_
+                    etiketler = etiketler or et_
+                sure = medya_suresi(v)
+                boy = _video_boyut(v) or (1080, 1920)
+                dikey = boy[1] >= boy[0]
+                uzunluk = "kisa" if (dikey and sure <= 180) else "uzun"
+                kayit = {"tarih": datetime.datetime.now().isoformat(timespec="seconds"),
+                         "konu": baslik, "dosya": v, "sure": round(sure, 1),
+                         "yon": "dikey" if dikey else "yatay", "uzunluk": uzunluk,
+                         "baslik": baslik_sinirla(baslik, 100), "aciklama": aciklama, "etiketler": etiketler,
+                         "video_id": None, "durum": "uretildi", "format": "hazir", "paket": True,
+                         "plan_uretim": True, "onay_bekliyor": False}
+                kapak = _paket_kapak(yer_, v)
+                if kapak:
+                    kayit["kapak"] = kapak
+                else:
+                    try:
+                        kapak_olustur(kayit, log)
+                    except Exception:
+                        pass
+                gecmis_kaydet(kayit)
+                bilinen.add(os.path.abspath(v))
+                yeni.append(kayit)
+                log(f"[+] Paket sıraya alındı: {kayit['baslik']} ({'Shorts' if uzunluk == 'kisa' else 'uzun video'}"
+                    f"{', kapaklı' if kapak else ''})")
+            except IptalHatasi:
+                raise
+            except Exception as e:
+                log(f"[X] Paket {os.path.basename(pk)} okunamadı: {str(e)[:200]}")
+    if yeni:
+        log(f"[✓] {len(yeni)} paket yayın sırasına eklendi; plan boş saatlere yükleyecek.")
+    return yeni
+
+
 def hazir_videolari_al(log=print, asama=_bos, dosyalar=None):
     """'hazir_videolar' klasöründeki (ya da verilen) bitmiş videoları olduğu gibi kuyruğa alır: video işlenmez,
     sadece başlık/açıklama/etiket yazılır. Yayın planı bunları boş saatlere yükler. Yeni kayıtları döndürür."""
     klasor = hazir_klasoru()
     os.makedirs(klasor, exist_ok=True)
+    paketler = []
+    if not dosyalar:
+        try:
+            paketler = hazir_paketleri_al(log, asama)
+        except IptalHatasi:
+            raise
+        except Exception as e:
+            log(f"[!] Paketler okunamadı: {str(e)[:200]}")
     if dosyalar:
         kopya = []
         for f_ in dosyalar:
@@ -4578,7 +4763,7 @@ def hazir_videolari_al(log=print, asama=_bos, dosyalar=None):
     a_ = ayar_oku()
     if a_.get("hazir_marka"):
         for k in [g for g in gecmis_oku() if g.get("format") == "hazir" and not g.get("video_id")
-                  and int(g.get("marka_surum") or 0) < MARKA_SURUM
+                  and not g.get("paket") and int(g.get("marka_surum") or 0) < MARKA_SURUM
                   and os.path.exists(g.get("kaynak_video") or g.get("dosya", ""))]:
             iptal_kontrol()
             try:
@@ -4589,7 +4774,7 @@ def hazir_videolari_al(log=print, asama=_bos, dosyalar=None):
                 log(f"[X] {os.path.basename(k.get('dosya', ''))}: rozet/kapanış eklenemedi ({str(e)[:200]})")
     if yeni:
         log(f"[✓] {len(yeni)} hazır video yayın sırasına eklendi; plan boş saatlere yükleyecek.")
-    return yeni
+    return paketler + yeni
 
 
 MARKA_SURUM = 3        # rozet/kesim kuralı değişince eski işlenmiş (yüklenmemiş) hazır videolar yeniden işlenir
@@ -5239,6 +5424,45 @@ def gorev_kur(saat):
     r = _ps(ps)
     if r.returncode != 0 or "TAMAM" not in r.stdout:
         raise RuntimeError(r.stderr.strip()[-300:] or "Windows görevi oluşturulamadı.")
+
+
+def yollari_onar(log=print):
+    """Proje klasörü taşındıysa ya da Python yeri değiştiyse: Windows görevlerinin ve masaüstü kısayolunun
+    eski yolu göstermesini düzeltir. Açılışta çalışır; bir şey değişmediyse hiçbir şey yapmaz."""
+    if os.name != "nt":
+        return
+    pyw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
+    if not os.path.exists(pyw):
+        pyw = sys.executable
+    ana = os.path.abspath(__file__)
+    q = lambda x: str(x).replace("'", "''")  # noqa: E731
+    ps = ("Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object {$_.TaskName -like 'ShortsStudyo*'} | "
+          "ForEach-Object { $a=$_.Actions[0]; "
+          f"if(($a.Arguments -notlike '*{q(ana)}*') -or ($a.Execute -ne '{q(pyw)}')){{ "
+          f"$arg=[regex]::Replace([string]$a.Arguments, '\"[^\"]*main\\.py\"', '\"{q(ana)}\"'); "
+          f"$n=New-ScheduledTaskAction -Execute '{q(pyw)}' -Argument $arg -WorkingDirectory '{q(BASE)}'; "
+          "Set-ScheduledTask -TaskName $_.TaskName -TaskPath $_.TaskPath -Action $n | Out-Null; "
+          "Write-Output ('ONARILDI|'+$_.TaskName) } }")
+    try:
+        r = _ps(ps)
+        for st in r.stdout.splitlines():
+            if st.startswith("ONARILDI|"):
+                log(f"[✓] Windows görevi yeni klasöre yönlendirildi: {st.split('|', 1)[1]}")
+    except Exception as e:
+        log(f"[!] Windows görevleri kontrol edilemedi: {str(e)[:150]}")
+    imza = f"{pyw}|{ana}"
+    ayar_ = ayar_oku()
+    masaustu = _ps("[Environment]::GetFolderPath('Desktop')").stdout.strip()
+    lnk = os.path.join(masaustu, "Shorts Studyo.lnk") if masaustu else ""
+    if ayar_.get("kisayol_imza") != imza or (lnk and not os.path.exists(lnk)):
+        try:
+            y = kisayol_olustur()
+            ayar_["kisayol_imza"] = imza
+            ayar_["kisayol_kuruldu"] = True
+            ayar_yaz(ayar_)
+            log(f"[✓] Masaüstü kısayolu güncellendi: {y}")
+        except Exception as e:
+            log(f"[!] Masaüstü kısayolu oluşturulamadı: {str(e)[:150]}")
 
 
 def gorev_kaldir():
@@ -10460,8 +10684,8 @@ def arayuzu_baslat():
             break
     if os.path.exists(TOKEN):
         yt_durum_guncelle(False)
-    if not ayar.get("kisayol_kuruldu") and os.name == "nt":
-        kisayol_yap(sessiz=True)
+    if os.name == "nt":
+        threading.Thread(target=lambda: yollari_onar(log), daemon=True).start()
     gorev_guncelle()
     yorumlar_yenile()
     log(f"[i] Hazır. Üretilen video: {len(gecmis)}, müzik: {len(_dosyalar(MUZIK, MUZIK_UZ))}")
