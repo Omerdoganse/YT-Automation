@@ -4659,6 +4659,9 @@ def hazir_paketleri_al(log=print, asama=_bos):
                 paket_klasorleri.append(yol_)
     paket_klasorleri.sort(key=lambda x: os.path.basename(x).lower())
     bilinen = {os.path.abspath(g.get("dosya") or "") for g in gecmis_oku()}
+    # aynı paket iki yerden gelirse (ör. hem 'Paket ekle' ile kopyalanmış hem bağlı klasörde) ikinci kez paylaşılmasın
+    bilinen_baslik = {re.sub(r"\s+", " ", (g.get("baslik") or "")).strip().lower() for g in gecmis_oku()
+                      if g.get("paket")}
     yeni = []
     for pk in paket_klasorleri:
         # paket içinde tek seviye alt klasör olabilir (zip'ten çıkan klasör gibi)
@@ -4666,12 +4669,29 @@ def hazir_paketleri_al(log=print, asama=_bos):
         if not _dosyalar(pk, VIDEO_UZ):
             alt = [os.path.join(pk, a) for a in os.listdir(pk) if os.path.isdir(os.path.join(pk, a))]
             yer_ = next((a for a in alt if _dosyalar(a, VIDEO_UZ)), pk)
-        for v in _dosyalar(yer_, VIDEO_UZ):
+        videolar = _dosyalar(yer_, VIDEO_UZ)
+        if len(videolar) > 1:
+            # açıklama dosyaları videoya özel adlandırılmadıysa klasör TEK paket: tek video seçilir
+            metin_kokleri = [os.path.splitext(f)[0].lower() for f in os.listdir(yer_)
+                             if f.lower().endswith((".txt", ".md", ".json"))]
+            ozel = [v for v in videolar if any(m.startswith(os.path.splitext(os.path.basename(v))[0].lower())
+                                              for m in metin_kokleri)]
+            if not ozel:
+                adlilar = [v for v in videolar if os.path.splitext(os.path.basename(v))[0].lower() == "video"]
+                temiz = [v for v in videolar if not re.search(r"sessiz|silent|ham|raw|eski|old|taslak|draft",
+                                                              os.path.basename(v), re.I)]
+                videolar = [(adlilar or sorted(temiz or videolar, key=os.path.getsize))[-1]]
+        for v in videolar:
             if os.path.abspath(v) in bilinen:
                 continue
             iptal_kontrol()
             try:
                 baslik, aciklama, etiketler = _paket_meta(yer_, v, log)
+                anahtar_ = re.sub(r"\s+", " ", baslik_sinirla(baslik, 100) if baslik else "").strip().lower()
+                if anahtar_ and anahtar_ in bilinen_baslik:
+                    log(f"[~] {os.path.basename(pk)}: aynı başlıklı paket zaten sırada/yüklenmiş, atlandı.")
+                    bilinen.add(os.path.abspath(v))
+                    continue
                 if not baslik:
                     log(f"[~] {os.path.basename(pk)}: başlık bulunamadı, videodan yazdırılıyor.")
                     baslik, ac_, et_ = hazir_meta_uret("", os.path.basename(pk), log)
@@ -4697,6 +4717,7 @@ def hazir_paketleri_al(log=print, asama=_bos):
                         pass
                 gecmis_kaydet(kayit)
                 bilinen.add(os.path.abspath(v))
+                bilinen_baslik.add(re.sub(r"\s+", " ", kayit["baslik"]).strip().lower())
                 yeni.append(kayit)
                 log(f"[+] Paket sıraya alındı: {kayit['baslik']} ({'Shorts' if uzunluk == 'kisa' else 'uzun video'}"
                     f"{', kapaklı' if kapak else ''})")
