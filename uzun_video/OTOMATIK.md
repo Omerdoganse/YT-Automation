@@ -42,7 +42,8 @@ Kalite çıtası: Bölüm 1-5 (Milgram, Asch, Stanford, Seyirci, Marshmallow). D
     - transcribe → `shorts/yap2.py`'a `gizem_karti` dalı ("%??" ya da "???" kilitli kart) + `__main__` dalı ekle. Plan: (başlangıç sn, uzun videodaki kaynak sn, en fazla süre); kaynak pencere sonuç göstermemeli. Son satırlar 'kart'.
     - Örnekler yap2.py'daki milgram, asch, stanford, seyirci, marshmallow dallarında. Kareleri BAK.
 11. Teslim: SendUserFile ile uzun video, kapak ve Short (file_uuid'leri al).
-    `device_commit_files` ile PC'de `profiller\biradim\uzun\` altına yaz. SONRA `device_bash`'te md5 karşılaştır. Daha önce commit sessizce eski dosyayı yazdı: outputs'ta aynı adlı eski dosya varsa benzersiz ad kullan.
+    `device_commit_files` ile PC'de `profiller\biradim\uzun\` altına yaz. SONRA `device_bash`'te md5 karşılaştır. Daha önce commit sessizce eski dosyayı yazdı: outputs'ta aynı adlı eski dosya varsa benzersiz ad kullan. Not: file_uuid ile yazılan dosyalara C2PA içerik kimliği eklenir (birkaç KB büyür), md5 bu yüzden farklı çıkabilir; süre/boyut farkı ~6 KB ise sorun yok.
+    Başlamadan önce PC'deki `gecmis.json`'a bak: bölüm başka bir oturumda zaten yüklendiyse tekrar üretme.
 12. YouTube'a yükleme işi: PC'deki `profiller\biradim\isler.json` (JSON listesi) sonuna ekle; var olan işleri SİLME:
     ```json
     {"is":"uzun_yukle","anahtar":"uzun","dosya":"uzun\\BirAdim_BNN_Ad.mp4","kapak":"uzun\\BirAdim_BNN_Ad_kapak.jpg","yon":"yatay",
@@ -50,6 +51,7 @@ Kalite çıtası: Bölüm 1-5 (Milgram, Asch, Stanford, Seyirci, Marshmallow). D
     {"is":"uzun_yukle","dosya":"uzun\\BirAdim_Shorts_ad.mp4","yon":"dikey","baslik":"… #psikoloji #shorts",
      "aciklama":"▶️ Tam bölüm: {UZUN_URL}\n\n…","etiketler":["…"],"yayin":"(ertesi gün)T20:00:00+03:00"}
     ```
+    - Uyarı: uygulama işi yayın saatinden 20 dk sonraya kadar işlemezse videoyu hemen herkese açık yayınlar.
     - Uzun video çalışma günü 20:00'de, Short ertesi gün 20:00'de yayınlansın (gizli yüklenir, YouTube o saatte yayınlar).
     - `{UZUN_URL}`, aynı turda önce yüklenen "uzun" anahtarlı videonun adresiyle değişir. İki iş aynı turda sırayla olmalı.
     - Shorts Stüdyo uygulaması açıkken ya da gece görevi çalışırken bu işleri yapar.

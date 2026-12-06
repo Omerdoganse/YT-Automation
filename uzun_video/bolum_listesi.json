@@ -35,16 +35,18 @@
       "no": 7,
       "konu": "Pygmalion Etkisi (Rosenthal & Jacobson, 1968)",
       "klasor": "b07_pygmalion"
+    },
+    {
+      "no": 8,
+      "konu": "Bilişsel Çelişki: 1 dolar / 20 dolar deneyi (Festinger & Carlsmith, 1959)",
+      "klasor": "b08_celiski"
     }
   ],
   "siradakiler": [
     {
-      "no": 8,
-      "konu": "Bilişsel Çelişki: 1 dolar / 20 dolar deneyi (Festinger & Carlsmith, 1959)"
-    },
-    {
       "no": 9,
-      "konu": "Görünmez Goril / Seçici Dikkat (Simons & Chabris, 1999)"
+      "konu": "Görünmez Goril / Seçici Dikkat (Simons & Chabris, 1999)",
+      "not": "Bölüm 8 (Bilişsel Çelişki) sonunda duyuruldu: pasları sayarken gorili görmemek."
     },
     {
       "no": 10,

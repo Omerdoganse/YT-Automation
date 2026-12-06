@@ -33,6 +33,23 @@ def gizem_karti(ad, path):
         d.rounded_rectangle((kx - 50, ky, kx + 50, ky + 76), 12, fill=MUREKKEP)
         d.arc((kx - 34, ky - 50, kx + 34, ky + 26), 180, 360, fill=MUREKKEP, width=12)
         im.save(path); return
+    if ad == 'celiski':
+        d.text((960, 150), "KİM KENDİ YALANINA İNANDI?", font=F("sans_b", 62), fill=MUREKKEP, anchor="mm")
+        d.rounded_rectangle((200, 280, 820, 860), 30, fill=(252, 249, 243), outline=MUREKKEP, width=5)
+        d.text((510, 350), "1959", font=F("serif_i", 46), fill=GRI, anchor="mm")
+        d.rounded_rectangle((260, 450, 490, 600), 20, fill=(236, 245, 238), outline=YESIL, width=6)
+        d.text((375, 525), "1 $", font=F("sans_b", 70), fill=YESIL, anchor="mm")
+        d.rounded_rectangle((530, 450, 760, 600), 20, fill=(255, 244, 220), outline=ALTIN, width=6)
+        d.text((645, 525), "20 $", font=F("sans_b", 70), fill=ALTIN, anchor="mm")
+        d.text((510, 720), "hangisi?", font=F("serif", 80), fill=MUREKKEP, anchor="mm")
+        d.rounded_rectangle((960, 280, 1720, 860), 30, fill=(253, 238, 232), outline=KIRMIZI, width=8)
+        d.text((1340, 350), "2024 · 5.000 kişi", font=F("serif_i", 46), fill=GRI, anchor="mm")
+        d.text((1340, 590), "???", font=F("black", 230), fill=KIRMIZI, anchor="mm", stroke_width=8, stroke_fill=MUREKKEP)
+        d.text((1340, 790), "cevap tam bölümde", font=F("sans_b", 44), fill=MUREKKEP, anchor="mm")
+        kx, ky = 1640, 330
+        d.rounded_rectangle((kx - 40, ky, kx + 40, ky + 60), 10, fill=MUREKKEP)
+        d.arc((kx - 28, ky - 40, kx + 28, ky + 20), 180, 360, fill=MUREKKEP, width=10)
+        im.save(path); return
     if ad == 'marshmallow':
         d.text((960, 150), "BİLDİĞİMİZ HER ŞEY DEĞİŞTİ", font=F("sans_b", 64), fill=MUREKKEP, anchor="mm")
         d.rounded_rectangle((200, 280, 820, 860), 30, fill=(252, 249, 243), outline=MUREKKEP, width=5)
@@ -194,3 +211,11 @@ if __name__ == '__main__' and sys.argv[1] == 'pygmalion':
             (17.9, 104.8, 2.6), (20.6, 'kart', None)]
     yap2('pygmalion', OUT + '/BirAdim_B07_Pygmalion.mp4', kel, plan, 20.85, 'v2_pygmalion.mp3',
          ["SANA İNANSALAR", "NE OLURDU?"], "Bölüm 7 · Pygmalion Etkisi")
+
+if __name__ == '__main__' and sys.argv[1] == 'celiski':
+    import json
+    kel = [{'t': x['text'], 's': x['start'], 'e': x['end']} for x in json.load(open('kel_celiski.json')) if not x['text'].startswith('[')]
+    plan = [(0.0, 1.0, 3.4), (3.4, 49.0, 4.1), (7.5, 59.0, 3.4), (10.9, 9.0, 2.4), (13.3, 17.5, 3.2),
+            (16.7, 142.5, 5.3), (22.05, 'kart', None)]
+    yap2('celiski', OUT + '/BirAdim_B08_Celiski.mp4', kel, plan, 22.05, 'v2_celiski.mp3',
+         ["1 DOLAR MI,", "20 DOLAR MI?"], "Bölüm 8 · Bilişsel Çelişki")
