@@ -25,6 +25,7 @@ import datetime
 import importlib
 import importlib.util
 import hashlib
+import zipfile
 import subprocess
 import base64
 import difflib
@@ -4633,14 +4634,30 @@ def hazir_paketleri_al(log=print, asama=_bos):
             log(f"[+] Paket açıldı: {os.path.basename(z)}")
         except Exception as e:
             log(f"[X] {os.path.basename(z)} açılamadı: {str(e)[:150]}")
+    dis = (ayar_oku().get("paket_klasoru") or "").strip()
+    dis = dis if dis and os.path.isdir(dis) and os.path.abspath(dis) != os.path.abspath(klasor) else ""
+    if dis:
+        # bağlı klasördeki zip'ler kullanıcının klasöründe kalır; kopyası _paketler altına açılır
+        for z in _dosyalar(dis, (".zip",)):
+            hedef = os.path.join(arsiv, os.path.splitext(os.path.basename(z))[0] + "_"
+                                 + hashlib.md5(os.path.abspath(z).encode("utf-8")).hexdigest()[:6])
+            if os.path.isdir(hedef):
+                continue
+            try:
+                with zipfile.ZipFile(z) as zf:
+                    zf.extractall(hedef)
+                log(f"[+] Bağlı klasörden paket açıldı: {os.path.basename(z)}")
+            except Exception as e:
+                log(f"[X] {os.path.basename(z)} açılamadı: {str(e)[:150]}")
     paket_klasorleri = []
-    for kok in (klasor, arsiv):
+    for kok in (klasor, arsiv) + ((dis,) if dis else ()):
         if not os.path.isdir(kok):
             continue
         for ad in sorted(os.listdir(kok)):
             yol_ = os.path.join(kok, ad)
             if os.path.isdir(yol_) and not ad.startswith("_"):
                 paket_klasorleri.append(yol_)
+    paket_klasorleri.sort(key=lambda x: os.path.basename(x).lower())
     bilinen = {os.path.abspath(g.get("dosya") or "") for g in gecmis_oku()}
     yeni = []
     for pk in paket_klasorleri:
@@ -5307,6 +5324,10 @@ def plan_doldur(ayar, log=print, asama=_bos, durdur=lambda: False, video_bitti=_
                 elif nblm:
                     log("[~] Bu saat için işlenmiş NotebookLM videosu kalmadı. NotebookLM'den video indirip "
                         "'gelen' klasörüne at ya da Panel'den 'Videoyu işle' ile ekle.")
+                    break
+                elif ayar.get("sadece_paket"):
+                    log("[~] Sırada paylaşılacak paket kalmadı; yeni paket eklenene kadar bu saat boş kalacak "
+                        "(Ayar: sadece paketler paylaşılır, yapay zekâ video üretmez).")
                     break
                 else:
                     asama(f"{on} Konu aranıyor", 2)
@@ -7734,6 +7755,34 @@ def arayuzu_baslat():
                     + "\n\nPlan boş yayın saatlerine sırayla yükleyecek."))
             ui(lambda: durum["sayfa"] == "panel" and panel_yenile())
         is_baslat(is_, mod="uret", baslik_="Paketler ekleniyor", fmt="kisa")
+    def paket_klasoru_bagla():
+        if durum["mesgul"]:
+            uw_goster()
+            return
+        from tkinter import filedialog
+        mevcut = ayar_oku().get("paket_klasoru") or ""
+        k_ = filedialog.askdirectory(parent=p, title="Paketlerin duracağı klasörü seç",
+                                     initialdir=mevcut if os.path.isdir(mevcut) else os.path.expanduser("~"))
+        if not k_:
+            return
+        a_ = ayar_oku()
+        a_["paket_klasoru"] = os.path.abspath(k_)
+        ayar_yaz(a_)
+        ayar["paket_klasoru"] = a_["paket_klasoru"]
+        log(f"[✓] Paket klasörü bağlandı: {a_['paket_klasoru']}")
+
+        def is_():
+            yeni = hazir_paketleri_al(log, asama)
+            asama(f"{len(yeni)} paket yayın sırasına eklendi", 100)
+            ui(lambda: messagebox.showinfo(
+                "Klasör bağlandı", f"Bağlı klasör:\n{a_['paket_klasoru']}\n\n{len(yeni)} yeni paket sıraya alındı.\n"
+                "Klasöre yeni paket attıkça program her gece sıraya alır ve yayın saatlerinde sırayla paylaşır."))
+            ui(lambda: durum["sayfa"] == "panel" and panel_yenile())
+        is_baslat(is_, mod="uret", baslik_="Paket klasörü okunuyor", fmt="kisa")
+    _pk = Dugme(ks, "📁  Klasör bağla", tur="ikincil", boy="kucuk", command=paket_klasoru_bagla)
+    _pk.pack(side="right", padx=(px(10), 0))
+    bilgi_yanina(_pk, "Paketlerinin durduğu klasörü seçersin. Program o klasördeki paketleri (alt klasör ya da zip) "
+                      "adlarına göre sırayla yayın planına koyar; yeni attıklarını her gece kendisi alır.")
     _pe = Dugme(ks, "📦  Paket ekle", tur="ikincil", boy="kucuk", command=paket_ekle)
     _pe.pack(side="right", padx=(px(10), 0))
     bilgi_yanina(_pe, "Hazır paketlerini seçersin: .zip dosyası ya da her paketin klasöründeki video. Paketteki "
