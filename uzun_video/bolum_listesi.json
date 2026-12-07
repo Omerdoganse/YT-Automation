@@ -40,17 +40,18 @@
       "no": 8,
       "konu": "Bilişsel Çelişki: 1 dolar / 20 dolar deneyi (Festinger & Carlsmith, 1959)",
       "klasor": "b08_celiski"
+    },
+    {
+      "no": 9,
+      "konu": "Görünmez Goril / Seçici Dikkat (Simons & Chabris, 1999)",
+      "klasor": "b09_goril"
     }
   ],
   "siradakiler": [
     {
-      "no": 9,
-      "konu": "Görünmez Goril / Seçici Dikkat (Simons & Chabris, 1999)",
-      "not": "Bölüm 8 (Bilişsel Çelişki) sonunda duyuruldu: pasları sayarken gorili görmemek."
-    },
-    {
       "no": 10,
-      "konu": "Sahte Anılar: Alışveriş Merkezinde Kaybolmak (Loftus)"
+      "konu": "Sahte Anılar: Alışveriş Merkezinde Kaybolmak (Loftus)",
+      "not": "Bölüm 9 (Görünmez Goril) sonunda duyuruldu: alışveriş merkezinde kaybolma anısı."
     },
     {
       "no": 11,

@@ -9,6 +9,17 @@ def gizem_karti(ad, path):
     im = Image.fromarray(np.clip(a, 0, 255).astype('uint8')); d = ImageDraw.Draw(im)
     for x, y, s, c in [(160, 160, 24, ALTIN), (1760, 200, 20, YESIL), (150, 900, 20, YESIL), (1780, 880, 26, ALTIN)]:
         yildiz(d, x, y, s, c)
+    if ad == 'goril':
+        d.text((960, 150), "KAÇ KİŞİ GORİLİ GÖRMEDİ?", font=F("sans_b", 62), fill=MUREKKEP, anchor="mm")
+        for (x0, x1, bas) in [(200, 900, "İzleyiciler · 1999"), (1020, 1720, "Radyologlar · 2013")]:
+            d.rounded_rectangle((x0, 280, x1, 860), 30, fill=(253, 238, 232), outline=KIRMIZI, width=8)
+            d.text(((x0 + x1) // 2, 350), bas, font=F("serif_i", 46), fill=GRI, anchor="mm")
+            d.text(((x0 + x1) // 2, 590), "%??", font=F("black", 210), fill=KIRMIZI, anchor="mm", stroke_width=8, stroke_fill=MUREKKEP)
+            kx, ky = x1 - 70, 310
+            d.rounded_rectangle((kx - 34, ky, kx + 34, ky + 52), 8, fill=MUREKKEP)
+            d.arc((kx - 24, ky - 34, kx + 24, ky + 18), 180, 360, fill=MUREKKEP, width=9)
+        d.text((960, 905), "cevap tam bölümde", font=F("sans_b", 46), fill=MUREKKEP, anchor="mm")
+        im.save(path); return
     if ad == 'pygmalion':
         d.text((960, 150), "8 AYDA ZEKÂLARI NE KADAR ARTTI?", font=F("sans_b", 60), fill=MUREKKEP, anchor="mm")
         for (x0, x1, bas) in [(200, 900, "“Dâhi” denen çocuklar"), (1020, 1720, "Diğer çocuklar")]:
@@ -219,3 +230,11 @@ if __name__ == '__main__' and sys.argv[1] == 'celiski':
             (16.7, 142.5, 5.3), (22.05, 'kart', None)]
     yap2('celiski', OUT + '/BirAdim_B08_Celiski.mp4', kel, plan, 22.05, 'v2_celiski.mp3',
          ["1 DOLAR MI,", "20 DOLAR MI?"], "Bölüm 8 · Bilişsel Çelişki")
+
+if __name__ == '__main__' and sys.argv[1] == 'goril':
+    import json
+    kel = [{'t': x['text'], 's': x['start'], 'e': x['end']} for x in json.load(open('kel_goril.json')) if not x['text'].startswith('[')]
+    plan = [(0.0, 1.0, 4.3), (4.3, 44.6, 4.4), (8.7, 52.2, 2.3), (11.0, 60.6, 2.3), (13.3, 105.5, 4.4),
+            (17.7, 'kart', None)]
+    yap2('goril', OUT + '/BirAdim_B09_Goril.mp4', kel, plan, 18.65, 'v2_goril.mp3',
+         ["GORİLİ", "GÖRDÜN MÜ?"], "Bölüm 9 · Görünmez Goril")
