@@ -1,0 +1,19 @@
+CANLI YAYIN ABONE EKRANI
+========================
+1) YoutubeOtomasyon klasöründeki "canli_yayin_baslat.bat" dosyasına çift tıkla.
+   Siyah bir pencere açılır ve "Bağlandı: BirAdım · ... abone" yazar. Yayın boyunca bu pencereyi KAPATMA.
+2) OBS'te: Kaynaklar > + > Tarayıcı (Browser)
+     URL:     http://127.0.0.1:8765/
+     Genişlik: 1920   Yükseklik: 1080
+     "Sesi OBS ile kontrol et" kutusunu işaretle (yeni abone zil sesi yayına gitsin)
+3) Deneme: tarayıcıda http://127.0.0.1:8765/test?ad=Ahmet  -> ekranda sahte "Ahmet abone oldu!" çıkar.
+
+Seçenekler (URL'nin sonuna eklenir):
+  ?arkaplan=0   arka plansız (kamera/oyun görüntüsünün üstüne bindirmek için)
+  ?ses=0        zil sesi kapalı
+  ?hedef=1000   hedef çubuğu için sabit hedef (yoksa otomatik: 25, 50, 100, 250, 500, 1000...)
+  ?demo=1       YouTube'a bağlanmadan deneme gösterisi
+
+Başka kanal için: canli_yayin_baslat.bat dosyasında --profil biradim yerine --profil tr (BirAdımHikayeler).
+Not: YouTube yalnızca aboneliklerini herkese açık tutanların ismini verir; diğerleri "Yeni bir abone!" olarak görünür.
+Abone sayısı ~20 saniyede bir güncellenir.

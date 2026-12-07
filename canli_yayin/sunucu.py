@@ -1,0 +1,163 @@
+# -*- coding: utf-8 -*-
+"""
+Canlı yayın abone ekranı sunucusu
+---------------------------------
+OBS'te "Tarayıcı Kaynağı" (Browser Source) olarak http://127.0.0.1:8765/ adresini ekle (1920x1080).
+Bu program kanalın abone sayısını ve yeni aboneleri YouTube'dan okuyup sayfaya canlı verir.
+
+Kullanım:  python sunucu.py [--profil biradim] [--port 8765] [--hedef 1000]
+Deneme:    tarayıcıda http://127.0.0.1:8765/test?ad=Ahmet  -> sahte bir "yeni abone" gösterir
+Ayarlar:   http://127.0.0.1:8765/?arkaplan=0   -> arka plansız (saydam), oyun/kamera üstüne bindirmek için
+
+Not: YouTube sadece aboneliklerini herkese açık tutanların ismini verir. Gizli abonelikler sayaçta artar,
+ekranda "Yeni bir abone!" olarak görünür.
+"""
+import argparse
+import json
+import os
+import sys
+import threading
+import time
+import urllib.parse
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+
+KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))     # YoutubeOtomasyon klasörü
+BURASI = os.path.dirname(os.path.abspath(__file__))
+
+ap = argparse.ArgumentParser()
+ap.add_argument("--profil", default="biradim")
+ap.add_argument("--port", type=int, default=8765)
+ap.add_argument("--hedef", type=int, default=0, help="Hedef abone sayısı (0 = otomatik: bir sonraki yuvarlak sayı)")
+ap.add_argument("--aralik", type=int, default=20, help="YouTube'a kaç saniyede bir sorulsun")
+arg = ap.parse_args()
+
+profil_klasoru = os.path.join(KOK, "profiller", arg.profil)
+if not os.path.isdir(profil_klasoru) or arg.profil in ("tr", ""):
+    profil_klasoru = KOK
+TOKEN = os.path.join(profil_klasoru, "token.json")
+
+durum = {"kanal": "", "logo": "", "abone": None, "hedef": arg.hedef, "son": [], "olaylar": [], "seq": 0,
+         "hata": "", "guncelleme": 0}
+kilit = threading.Lock()
+
+
+def log(m):
+    print(time.strftime("%H:%M:%S"), m, flush=True)
+
+
+def servis():
+    from google.oauth2.credentials import Credentials
+    from google.auth.transport.requests import Request
+    from googleapiclient.discovery import build
+    if not os.path.exists(TOKEN):
+        raise RuntimeError(f"YouTube oturumu yok ({TOKEN}). Önce Shorts Stüdyo'da bu kanala 'Bağlan'.")
+    creds = Credentials.from_authorized_user_file(TOKEN)
+    if not creds.valid and creds.refresh_token:
+        creds.refresh(Request())
+        try:
+            with open(TOKEN, "w", encoding="utf-8") as f:
+                f.write(creds.to_json())
+        except OSError:
+            pass
+    return build("youtube", "v3", credentials=creds, cache_discovery=False)
+
+
+def olay_ekle(ad, resim="", kanal_id="", gercek=True):
+    with kilit:
+        durum["seq"] += 1
+        o = {"seq": durum["seq"], "ad": ad, "resim": resim, "id": kanal_id, "zaman": time.time(), "gercek": gercek}
+        durum["olaylar"] = (durum["olaylar"] + [o])[-30:]
+        if ad:
+            durum["son"] = ([{"ad": ad, "resim": resim}] + [x for x in durum["son"] if x["ad"] != ad])[:8]
+    log(f"Yeni abone: {ad or '(gizli abonelik)'}")
+
+
+def izle():
+    bilinen = None
+    onceki_sayi = None
+    yt = None
+    while True:
+        try:
+            if yt is None:
+                yt = servis()
+            r = yt.channels().list(part="snippet,statistics", mine=True).execute()
+            ch = (r.get("items") or [{}])[0]
+            st = ch.get("statistics", {})
+            sayi = None if st.get("hiddenSubscriberCount") else int(st.get("subscriberCount", 0))
+            with kilit:
+                durum["kanal"] = ch.get("snippet", {}).get("title", "")
+                durum["logo"] = ch.get("snippet", {}).get("thumbnails", {}).get("high", {}).get("url", "")
+            s = yt.subscriptions().list(part="subscriberSnippet", myRecentSubscribers=True, maxResults=50).execute()
+            liste = [(i.get("subscriberSnippet", {}).get("channelId", ""),
+                      i.get("subscriberSnippet", {}).get("title", ""),
+                      i.get("subscriberSnippet", {}).get("thumbnails", {}).get("default", {}).get("url", ""))
+                     for i in s.get("items", [])]
+            if bilinen is None:
+                bilinen = {x[0] for x in liste}
+                with kilit:
+                    durum["son"] = [{"ad": a, "resim": rs} for _, a, rs in liste[:8]]
+                log(f"Bağlandı: {durum['kanal']} · {sayi} abone · son {len(liste)} herkese açık abone yüklendi")
+            else:
+                yeniler = [x for x in liste if x[0] not in bilinen]
+                for cid, ad, rs in reversed(yeniler):
+                    bilinen.add(cid)
+                    olay_ekle(ad, rs, cid)
+                # sayı arttı ama isim gelmediyse (gizli abonelik)
+                if sayi is not None and onceki_sayi is not None and sayi > onceki_sayi + len(yeniler):
+                    for _ in range(min(5, sayi - onceki_sayi - len(yeniler))):
+                        olay_ekle("", "", "")
+            with kilit:
+                durum["abone"] = sayi
+                durum["hata"] = ""
+                durum["guncelleme"] = time.time()
+            onceki_sayi = sayi
+        except Exception as e:
+            with kilit:
+                durum["hata"] = str(e)[:200]
+            log(f"[!] {str(e)[:200]}")
+            yt = None
+        time.sleep(max(10, arg.aralik))
+
+
+class Isleyici(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def gonder(self, kod, tur, veri):
+        self.send_response(kod)
+        self.send_header("Content-Type", tur)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+        self.wfile.write(veri)
+
+    def do_GET(self):
+        u = urllib.parse.urlparse(self.path)
+        q = urllib.parse.parse_qs(u.query)
+        if u.path in ("/", "/index.html"):
+            with open(os.path.join(BURASI, "overlay.html"), "rb") as f:
+                return self.gonder(200, "text/html; charset=utf-8", f.read())
+        if u.path == "/durum":
+            with kilit:
+                return self.gonder(200, "application/json; charset=utf-8",
+                                   json.dumps(durum, ensure_ascii=False).encode("utf-8"))
+        if u.path == "/test":
+            ad = (q.get("ad") or ["Deneme Abonesi"])[0]
+            olay_ekle(ad, "", "test", gercek=False)
+            with kilit:
+                if durum["abone"] is not None and (q.get("say") or ["1"])[0] == "1":
+                    durum["abone"] += 1
+            return self.gonder(200, "text/plain; charset=utf-8", f"Gösterildi: {ad}".encode("utf-8"))
+        if u.path == "/logo.png":
+            for aday in (os.path.join(profil_klasoru, "rozet.png"), os.path.join(KOK, "rozet.png")):
+                if os.path.exists(aday):
+                    with open(aday, "rb") as f:
+                        return self.gonder(200, "image/png", f.read())
+        self.gonder(404, "text/plain", b"yok")
+
+
+if __name__ == "__main__":
+    threading.Thread(target=izle, daemon=True).start()
+    log(f"Canlı yayın ekranı: http://127.0.0.1:{arg.port}/   (profil: {arg.profil})")
+    log("OBS > Kaynak ekle > Tarayıcı > bu adres, 1920 x 1080. Kapatmak için bu pencereyi kapat.")
+    ThreadingHTTPServer(("127.0.0.1", arg.port), Isleyici).serve_forever()
