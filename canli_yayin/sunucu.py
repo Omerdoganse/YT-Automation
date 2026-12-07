@@ -28,7 +28,10 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--profil", default="biradim")
 ap.add_argument("--port", type=int, default=8765)
 ap.add_argument("--hedef", type=int, default=0, help="Hedef abone sayısı (0 = otomatik: bir sonraki yuvarlak sayı)")
-ap.add_argument("--aralik", type=int, default=20, help="YouTube'a kaç saniyede bir sorulsun")
+ap.add_argument("--aralik", type=int, default=8, help="Yeni aboneler kaç saniyede bir sorulsun")
+ap.add_argument("--sayi-aralik", type=int, default=60, help="Abone sayısı kaç saniyede bir sorulsun")
+ap.add_argument("--gunluk-kota", type=int, default=4500,
+                help="Bu ekranın günde harcayabileceği en fazla YouTube kotası (yüklemelere pay kalsın)")
 arg = ap.parse_args()
 
 profil_klasoru = os.path.join(KOK, "profiller", arg.profil)
@@ -74,8 +77,17 @@ def olay_ekle(ad, resim="", kanal_id="", gercek=True):
     log(f"Yeni abone: {ad or '(gizli abonelik)'}")
 
 
+def _kota_gunu():
+    # YouTube kotası Pasifik saatiyle gece yarısı sıfırlanır (~UTC-8)
+    return time.strftime("%Y-%m-%d", time.gmtime(time.time() - 8 * 3600))
+
+
 def izle():
     bilinen = None
+    sayi = None
+    son_sayi_zamani = 0
+    dusus_bas = 0
+    kota = {"gun": _kota_gunu(), "harcanan": 0}
     rekor = None          # görülen en yüksek abone sayısı: sayı oynayıp geri gelirse yeni abone sanılmasın
     bekleyen = []         # isimsiz artışlar: ismi gecikmeli gelebilir, ~45 sn beklenir
     yt = None
@@ -83,13 +95,19 @@ def izle():
         try:
             if yt is None:
                 yt = servis()
-            r = yt.channels().list(part="snippet,statistics", mine=True).execute()
-            ch = (r.get("items") or [{}])[0]
-            st = ch.get("statistics", {})
-            sayi = None if st.get("hiddenSubscriberCount") else int(st.get("subscriberCount", 0))
-            with kilit:
-                durum["kanal"] = ch.get("snippet", {}).get("title", "")
-                durum["logo"] = ch.get("snippet", {}).get("thumbnails", {}).get("high", {}).get("url", "")
+            if kota["gun"] != _kota_gunu():
+                kota.update(gun=_kota_gunu(), harcanan=0)
+            if time.time() - son_sayi_zamani >= arg.sayi_aralik or bilinen is None:
+                r = yt.channels().list(part="snippet,statistics", mine=True).execute()
+                kota["harcanan"] += 1
+                son_sayi_zamani = time.time()
+                ch = (r.get("items") or [{}])[0]
+                st = ch.get("statistics", {})
+                sayi = None if st.get("hiddenSubscriberCount") else int(st.get("subscriberCount", 0))
+                with kilit:
+                    durum["kanal"] = ch.get("snippet", {}).get("title", "")
+                    durum["logo"] = ch.get("snippet", {}).get("thumbnails", {}).get("high", {}).get("url", "")
+            kota["harcanan"] += 1
             s = yt.subscriptions().list(part="subscriberSnippet", myRecentSubscribers=True, maxResults=50).execute()
             liste = [(i.get("subscriberSnippet", {}).get("channelId", ""),
                       i.get("subscriberSnippet", {}).get("title", ""),
@@ -114,22 +132,35 @@ def izle():
                 log(f"Bağlandı: {durum['kanal']} · {sayi} abone · {len(durum['hepsi'])} herkese açık abone karakter olarak yüklendi")
             else:
                 yeniler = [x for x in liste if x[0] not in bilinen]
+                # API sayısı rekoru kaç geçti (henüz sahibi bilinmeyen artış)
+                ileride = (sayi - rekor) if (sayi is not None and rekor is not None and sayi > rekor) else 0
                 for cid, ad, rs in reversed(yeniler):
                     bilinen.add(cid)
                     olay_ekle(ad, rs, cid)
                     if bekleyen:
                         bekleyen.pop(0)          # beklenen isimsiz artışın sahibi geldi
-                # sayı rekoru aştıysa ve isim gelmediyse: biraz bekle (isim gecikmeli gelebilir)
-                if sayi is not None and rekor is not None and sayi > rekor:
-                    fark = sayi - rekor - len(yeniler)
-                    for _ in range(max(0, min(5, fark))):
-                        bekleyen.append(time.time())
-                # 45 sn içinde isim gelmeyen artış = aboneliğini gizli tutan biri
-                while bekleyen and time.time() - bekleyen[0] > 45:
+                    elif ileride > 0:
+                        ileride -= 1             # sayı zaten artmıştı, sahibi bu
+                    elif sayi is not None:
+                        sayi += 1                # sayaç da hemen artsın (sayı sorgusunu beklemeden)
+                        rekor = max(rekor or 0, sayi)
+                # sayı arttı ama isim gelmedi: biraz bekle (isim gecikmeli gelebilir)
+                for _ in range(max(0, min(5, ileride))):
+                    bekleyen.append(time.time())
+                # 20 sn içinde isim gelmeyen artış = aboneliğini gizli tutan biri
+                while bekleyen and time.time() - bekleyen[0] > 20:
                     bekleyen.pop(0)
                     olay_ekle("", "", "")
+            # YouTube sayısı bazen geri oynar: 5 dk'dan kısa düşüşleri ekrana yansıtma
+            if sayi is not None and rekor is not None and sayi < rekor:
+                if not dusus_bas:
+                    dusus_bas = time.time()
+                elif time.time() - dusus_bas > 300:
+                    rekor, dusus_bas = sayi, 0     # gerçekten abonelikten çıkan olmuş
+            else:
+                dusus_bas = 0
             with kilit:
-                durum["abone"] = sayi
+                durum["abone"] = max(sayi, rekor) if (sayi is not None and rekor is not None) else sayi
                 durum["hata"] = ""
                 durum["guncelleme"] = time.time()
             if sayi is not None:
@@ -139,7 +170,14 @@ def izle():
                 durum["hata"] = str(e)[:200]
             log(f"[!] {str(e)[:200]}")
             yt = None
-        time.sleep(max(10, arg.aralik))
+        # günlük kota payı dolarsa yavaşla (yüklemeler aynı Google projesini kullanıyor)
+        if kota["harcanan"] >= arg.gunluk_kota:
+            bekle = 300
+        elif kota["harcanan"] >= arg.gunluk_kota * 0.8:
+            bekle = max(30, arg.aralik)
+        else:
+            bekle = max(5, arg.aralik)
+        time.sleep(bekle)
 
 
 class Isleyici(BaseHTTPRequestHandler):
