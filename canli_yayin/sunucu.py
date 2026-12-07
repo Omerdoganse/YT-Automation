@@ -76,7 +76,8 @@ def olay_ekle(ad, resim="", kanal_id="", gercek=True):
 
 def izle():
     bilinen = None
-    onceki_sayi = None
+    rekor = None          # görülen en yüksek abone sayısı: sayı oynayıp geri gelirse yeni abone sanılmasın
+    bekleyen = []         # isimsiz artışlar: ismi gecikmeli gelebilir, ~45 sn beklenir
     yt = None
     while True:
         try:
@@ -116,15 +117,23 @@ def izle():
                 for cid, ad, rs in reversed(yeniler):
                     bilinen.add(cid)
                     olay_ekle(ad, rs, cid)
-                # sayı arttı ama isim gelmediyse (gizli abonelik)
-                if sayi is not None and onceki_sayi is not None and sayi > onceki_sayi + len(yeniler):
-                    for _ in range(min(5, sayi - onceki_sayi - len(yeniler))):
-                        olay_ekle("", "", "")
+                    if bekleyen:
+                        bekleyen.pop(0)          # beklenen isimsiz artışın sahibi geldi
+                # sayı rekoru aştıysa ve isim gelmediyse: biraz bekle (isim gecikmeli gelebilir)
+                if sayi is not None and rekor is not None and sayi > rekor:
+                    fark = sayi - rekor - len(yeniler)
+                    for _ in range(max(0, min(5, fark))):
+                        bekleyen.append(time.time())
+                # 45 sn içinde isim gelmeyen artış = aboneliğini gizli tutan biri
+                while bekleyen and time.time() - bekleyen[0] > 45:
+                    bekleyen.pop(0)
+                    olay_ekle("", "", "")
             with kilit:
                 durum["abone"] = sayi
                 durum["hata"] = ""
                 durum["guncelleme"] = time.time()
-            onceki_sayi = sayi
+            if sayi is not None:
+                rekor = sayi if rekor is None else max(rekor, sayi)
         except Exception as e:
             with kilit:
                 durum["hata"] = str(e)[:200]
