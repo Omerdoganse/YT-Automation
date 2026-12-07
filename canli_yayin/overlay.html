@@ -76,6 +76,16 @@
   html.dikey #sonlar{display:none}
   html.dikey #bildirim{top:520px;max-width:1000px;padding:20px 36px 20px 20px}
   html.dikey #bAd{font-size:48px;max-width:680px}
+  /* sohbet komutları bilgi kartları */
+  .komut{position:absolute;z-index:3;width:300px;padding:14px 16px 12px;border-radius:22px;background:rgba(12,10,40,.55);border:2px solid rgba(255,255,255,.16);backdrop-filter:blur(6px)}
+  .komut h4{margin:0 0 8px;font-size:22px;font-weight:900;letter-spacing:1px;color:#ffc145;text-align:center}
+  .komut div{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:21px;font-weight:600;color:rgba(255,255,255,.85);padding:3px 0}
+  .komut b{font-weight:900;color:#fff;background:rgba(255,255,255,.12);border-radius:8px;padding:1px 8px;font-size:22px}
+  #komutSol{left:40px;top:300px} #komutSag{right:40px;top:300px}
+  html.dikey .komut{width:272px;padding:12px 10px 10px}
+  html.dikey .komut div{font-size:18px;gap:4px} html.dikey .komut b{font-size:20px;padding:1px 6px}
+  html.dikey #komutSol{left:14px;top:330px} html.dikey #komutSag{right:14px;left:auto;top:330px}
+  html:not(.dikey) #komutSag{right:auto;left:40px;top:560px}
   #durumHata{position:absolute;left:20px;bottom:14px;font-size:18px;color:rgba(255,255,255,.45)}
 </style>
 </head>
@@ -87,6 +97,16 @@
   <div id="etiket">ABONE</div>
   <div id="hedefKutu"><div id="hedefYazi"><span>Hedef</span><span id="hedefSayi"></span></div><div id="bar"><div id="dolu"></div></div></div>
 </div>
+<div class="komut" id="komutSol"><h4>💬 SOHBETE YAZ</h4>
+  <div><b>!zıpla</b><span>herkes zıplar</span></div>
+  <div><b>!dans</b><span>dans partisi</span></div>
+  <div><b>!konfeti</b><span>konfeti</span></div>
+  <div><b>!gel</b><span>sahaya çık</span></div></div>
+<div class="komut" id="komutSag"><h4>🎮 OYUNU SEÇ</h4>
+  <div><b>!futbol</b><span>⚽</span></div>
+  <div><b>!voleybol</b><span>🏐</span></div>
+  <div><b>!ip</b><span>🪢 ip atlama</span></div>
+  <div><b>!kırmızı</b><span>/</span><b>!mavi</b></div></div>
 <div id="sonlar"><h3>SON ABONELER</h3><div id="liste"></div></div>
 <div id="bildirim"><div class="av" id="bAv"></div><div><div id="bAd"></div><div id="bAlt">abone oldu! 🎉 Teşekkürler!</div></div></div>
 <canvas id="karakter"></canvas>
