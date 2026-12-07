@@ -37,7 +37,7 @@ if not os.path.isdir(profil_klasoru) or arg.profil in ("tr", ""):
 TOKEN = os.path.join(profil_klasoru, "token.json")
 
 durum = {"kanal": "", "logo": "", "abone": None, "hedef": arg.hedef, "son": [], "olaylar": [], "seq": 0,
-         "hata": "", "guncelleme": 0}
+         "hata": "", "guncelleme": 0, "hepsi": []}
 kilit = threading.Lock()
 
 
@@ -69,6 +69,8 @@ def olay_ekle(ad, resim="", kanal_id="", gercek=True):
         durum["olaylar"] = (durum["olaylar"] + [o])[-30:]
         if ad:
             durum["son"] = ([{"ad": ad, "resim": resim}] + [x for x in durum["son"] if x["ad"] != ad])[:8]
+            if not any(x["id"] == kanal_id and kanal_id for x in durum["hepsi"]):
+                durum["hepsi"].append({"id": kanal_id or f"t{durum['seq']}", "ad": ad, "resim": resim})
     log(f"Yeni abone: {ad or '(gizli abonelik)'}")
 
 
@@ -93,10 +95,22 @@ def izle():
                       i.get("subscriberSnippet", {}).get("thumbnails", {}).get("default", {}).get("url", ""))
                      for i in s.get("items", [])]
             if bilinen is None:
-                bilinen = {x[0] for x in liste}
+                # açılışta herkese açık tüm aboneleri sayfa sayfa al (karakterler için)
+                tum, tok = list(liste), s.get("nextPageToken")
+                while tok and len(tum) < 1000:
+                    s2 = yt.subscriptions().list(part="subscriberSnippet", myRecentSubscribers=True, maxResults=50,
+                                                 pageToken=tok).execute()
+                    tum += [(i.get("subscriberSnippet", {}).get("channelId", ""),
+                             i.get("subscriberSnippet", {}).get("title", ""),
+                             i.get("subscriberSnippet", {}).get("thumbnails", {}).get("default", {}).get("url", ""))
+                            for i in s2.get("items", [])]
+                    tok = s2.get("nextPageToken")
+                with kilit:
+                    durum["hepsi"] = [{"id": c, "ad": a, "resim": r} for c, a, r in reversed(tum)]
+                bilinen = {x[0] for x in tum}
                 with kilit:
                     durum["son"] = [{"ad": a, "resim": rs} for _, a, rs in liste[:8]]
-                log(f"Bağlandı: {durum['kanal']} · {sayi} abone · son {len(liste)} herkese açık abone yüklendi")
+                log(f"Bağlandı: {durum['kanal']} · {sayi} abone · {len(durum['hepsi'])} herkese açık abone karakter olarak yüklendi")
             else:
                 yeniler = [x for x in liste if x[0] not in bilinen]
                 for cid, ad, rs in reversed(yeniler):
