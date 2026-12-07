@@ -300,7 +300,9 @@ const MAKS_KARAKTER = Number(P.get('maks')) || 10;
 const YENI_SURE = 120000;           // yeni abone en az 2 dk ekranda (ve "YENİ ★" ile)
 function simdiMs(){ return performance.now(); }
 function fazlaKarakterCikar(){
-  const aktif = [...karakterler.values()].filter(c => !c.cikis);
+  const misafir = [...karakterler.values()].filter(c => !c.cikis && c.misafir).sort((a, b) => a.eklenme - b.eklenme);
+  while (misafir.length > 4){ const m = misafir.shift(); m.cikis = true; m.yon = m.x < GW / 2 ? -1 : 1; }
+  const aktif = [...karakterler.values()].filter(c => !c.cikis && !c.misafir);
   let fazla = aktif.length - MAKS_KARAKTER;
   if (fazla <= 0) return;
   // önce en eski, 2 dk'sı dolmuş olanlar çıkar
@@ -320,6 +322,8 @@ function karakterEkle(k, yeni){
     x: yeni ? rnd(150, GW - 150) : 70 + ((karakterler.size * 0.618) % 1) * (GW - 140), zemin: DIKEY ? ZEMIN_D - 70 + derin*70 : GH - 145 + derin*110, s: DIKEY ? 1.12 + derin*0.25 : 0.78 + derin*0.32,
     y: 0, vy: 0, yon: Math.random() < .5 ? -1 : 1, hiz: rnd(.5, 1.3), durum: 'yuru', sure: rnd(120, 400),
     faz: rnd(0, 6.28), goz: 0, yeni: 0, yeniBitis: yeni ? simdiMs() + YENI_SURE : 0, eklenme: simdiMs() + karakterler.size, cikis: false, img: null, el: 0};
+  c.zeminAsil = c.zemin; c.sAsil = c.s; c.misafir = !!k.misafir;
+  if ((oyun.mod === 'futbol' || oyun.mod === 'voleybol') && !oyun.bitti) izleyiciYap(c);   // maç sürerken gelen tribüne
   c.y = yeni ? -150 : c.zemin;
   if (yeni) efekt('dusus');
   if (k.resim){ const im = new Image(); im.referrerPolicy = 'no-referrer'; im.crossOrigin = 'anonymous'; im.onload = () => c.img = im; im.src = k.resim; }
@@ -330,6 +334,7 @@ function guncelle(c){
   c.faz += 0.18 * c.hiz;
   if (c.parla > 0) c.parla--;
   c.yeni = c.yeniBitis > simdiMs() ? Math.min(900, (c.yeniBitis - simdiMs()) / 16) : 0;
+  if (c.misafir && simdiMs() > c.yeniBitis && !c.cikis){ c.cikis = true; c.yon = c.x < GW / 2 ? -1 : 1; }
   if (c.cikis){                       // ekrandan koşarak çıkar
     if (c.y < c.zemin){ c.vy += 0.55; c.y = Math.min(c.zemin, c.y + c.vy); }
     c.x += c.yon * 4.5; c.durum = 'kos';
@@ -426,10 +431,30 @@ function ciz(c){
   const ad_ = c.ad.length > 16 ? c.ad.slice(0, 15) + '…' : c.ad;
   cx.font = `700 ${Math.round(19*Math.max(.9,c.s))}px "Segoe UI",Inter,sans-serif`;
   const tw = cx.measureText(ad_).width + 22, ty = c.y - bob*c.s - (H_(c)+30)*c.s - 22;
-  cx.fillStyle = (oyun.mod === 'futbol' || oyun.mod === 'voleybol') && !c.cikis ? (c.takim === 0 ? 'rgba(220,40,60,.85)' : 'rgba(40,90,220,.85)') : (c.yeni > 0 ? 'rgba(255,77,109,.92)' : 'rgba(10,10,30,.55)');
+  cx.fillStyle = (oyun.mod === 'futbol' || oyun.mod === 'voleybol') && !c.cikis && c.takim >= 0 ? (c.takim === 0 ? 'rgba(220,40,60,.85)' : 'rgba(40,90,220,.85)') : (c.yeni > 0 ? 'rgba(255,77,109,.92)' : 'rgba(10,10,30,.55)');
   yuvarlakDikd(c.x - tw/2, ty, tw, 28, 14); cx.fill();
   cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(ad_, c.x, ty + 15);
-  if (c.yeni > 0){ cx.font = '800 16px "Segoe UI",sans-serif'; cx.fillStyle = '#ffc145'; cx.fillText('YENİ ★', c.x, ty - 12); }
+  if (c.yeni > 0){ cx.font = '800 16px "Segoe UI",sans-serif'; cx.fillStyle = c.misafir ? '#9fe8ff' : '#ffc145'; cx.fillText(c.misafir ? 'MİSAFİR 💬' : 'YENİ ★', c.x, ty - 12); }
+  // konuşma balonu
+  if (c.balon && c.balon.bitis > simdiMs()){
+    const kalan = (c.balon.bitis - simdiMs()) / 400, a = Math.min(1, kalan);
+    cx.save(); cx.globalAlpha = a;
+    cx.font = '700 22px "Segoe UI",Inter,sans-serif';
+    const satir = balonSatirlar(c.balon.metin, 250); const bw = Math.max(...satir.map(x => cx.measureText(x).width)) + 28, bh = satir.length * 27 + 18;
+    const bx = Math.max(10, Math.min(GW - bw - 10, c.x - bw / 2)), by = ty - (c.yeni > 0 ? 30 : 14) - bh;
+    cx.fillStyle = 'rgba(255,255,255,.96)'; yuvarlakDikd(bx, by, bw, bh, 16); cx.fill();
+    cx.beginPath(); cx.moveTo(c.x - 9, by + bh - 1); cx.lineTo(c.x + 9, by + bh - 1); cx.lineTo(c.x, by + bh + 12); cx.fill();
+    cx.fillStyle = '#1b1b2a'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    satir.forEach((x, i) => cx.fillText(x, bx + bw / 2, by + 9 + 13.5 + i * 27));
+    cx.restore();
+  }
+}
+function balonSatirlar(m, gen){
+  const kel = String(m).split(/\s+/); const out = []; let cur = '';
+  for (const k of kel){ const den = cur ? cur + ' ' + k : k; if (cx.measureText(den).width > gen && cur){ out.push(cur); cur = k; } else cur = den; if (out.length >= 2) break; }
+  if (out.length < 3 && cur) out.push(cur);
+  let r = out.slice(0, 3); if (out.length > 3 || kel.join(' ').length > r.join(' ').length + 1) r[r.length - 1] = r[r.length - 1].slice(0, 22) + '…';
+  return r;
 }
 function H_(c){ return c.tip === 2 ? 98 : 86; }
 
@@ -439,15 +464,31 @@ const OYUNLAR = {futbol: [45, 75], voleybol: [40, 60], ipatla: [25, 40], parti: 
 const zorla = P.get('oyun');
 let oyun = {i: -1, mod: 'serbest', bitis: 0, top: null, skor: [0,0], ip: 0, tutan: [], atlayan: [], afis: '', afisSure: 0, servis: 0, bitti: false, son: null, kaleci: [null, null], atlama: 0, rekor: 0, takilan: null};
 const AFIS = {futbol: '⚽  MAÇ ZAMANI!', voleybol: '🏐  VOLEYBOL!', ipatla: '🪢  İP ATLAMA!', parti: '🎉  ZIPLAMA PARTİSİ!', serbest: ''};
-const SKOR_Y = 712, AFIS_Y = 820;   // dikeyde: sayaç kutusunun hemen altı, oyun alanının üstü
+const SKOR_Y = 728, AFIS_Y = 845, IPUCU_Y = 690;   // dikeyde: sayaç kutusunun hemen altı, oyun alanının üstü
 function kisa(ad){ ad = String(ad || ''); return ad.length > 18 ? ad.slice(0, 17) + '…' : ad; }
 const TOP_ZEMIN = DIKEY ? ZEMIN_D + 10 : GH - 75, FILE_X = GW / 2, FILE_UST = TOP_ZEMIN - 125, ORTA = GW / 2;
+const TAKIM_KISI = Number(P.get('takim')) || 3;          // 3'e 3
+const IZ_ZEMIN = () => DIKEY ? ZEMIN_D - 150 : GH - 230;   // tribün: oyuncuların arkasında, küçük
+function izleyiciYap(c){
+  c.takim = -1;
+  if (c.zemin !== IZ_ZEMIN()){ c.zemin = IZ_ZEMIN(); c.s = c.sAsil * 0.72; c.y = Math.min(c.y, c.zemin); c.vy = c.y < c.zemin ? c.vy : -5; }
+  c.izX = null;
+}
+function sahayaDon(c){ if (c.zeminAsil !== undefined && c.zemin !== c.zeminAsil){ c.zemin = c.zeminAsil; c.s = c.sAsil; c.vy = -4; } }
 function oyunBaslat(mod){
   const ks = aktifler();
   oyun.mod = mod; oyun.afis = AFIS[mod] || ''; oyun.afisSure = 220; if (oyun.afis) efekt('afis');
+  ks.forEach(c => sahayaDon(c));
   ks.forEach((c, i) => { c.takim = i % 2; c.durum = 'yuru'; c.sure = rnd(20, 80); c.takildi = 0; });
+  if ((mod === 'futbol' || mod === 'voleybol') && ks.length > TAKIM_KISI * 2){
+    // 3'e 3: önce yeni gelenler, sonra rastgele; kalanlar tribünde tezahürat yapar
+    const sira = ks.slice().sort((a, b) => (b.yeni > 0) - (a.yeni > 0) || Math.random() - .5);
+    const oynayan = sira.slice(0, TAKIM_KISI * 2);
+    oynayan.forEach((c, i) => c.takim = i % 2);
+    sira.slice(TAKIM_KISI * 2).forEach((c, i, arr) => { izleyiciYap(c); c.izX = 120 + (i + 0.5) * (GW - 240) / arr.length; });
+  }
   oyun.bitti = false; oyun.son = null; oyun.kaleci = [null, null]; oyun.atlama = 0; oyun.takilan = null;
-  if (mod === 'futbol' && ks.length >= 6) oyun.kaleci = [ks.find(c => c.takim === 0), ks.find(c => c.takim === 1)];
+  if (mod === 'futbol' && ks.filter(c => c.takim === 0).length >= 3) oyun.kaleci = [ks.find(c => c.takim === 0), ks.find(c => c.takim === 1)];
   if (mod === 'futbol'){ oyun.skor = [0,0]; oyun.top = {x: ORTA, y: TOP_ZEMIN - 200, vx: rnd(-3,3), vy: 0, r: 16, don: 0}; }
   if (mod === 'voleybol'){ oyun.skor = [0,0]; oyun.servis = 0; voleyServis(); }
   if (mod === 'ipatla'){
@@ -477,12 +518,22 @@ function oyunAdim(){
   }
   if (!zorla && simdi > oyun.bitis && ks.length >= 4){
     let m;
-    if (oyun.mod !== 'serbest' && Math.random() < .5) m = 'serbest';
+    const oyEn = Object.entries(oylar).sort((a, b) => b[1] - a[1])[0];
+    if (oyEn && oyEn[1] > 0){ m = oyEn[0]; oylarSifirla(); }
+    else if (oyun.mod !== 'serbest' && Math.random() < .5) m = 'serbest';
     else { const ad = Object.keys(OYUNLAR).filter(x => x !== oyun.mod && x !== 'serbest'); m = ad[Math.floor(Math.random() * ad.length)]; }
     const [a_, b_] = OYUNLAR[m];
     oyunBaslat(m); oyun.bitis = simdi + rnd(a_, b_);
   }
   if (oyun.afisSure > 0) oyun.afisSure--;
+  if ((oyun.mod === 'futbol' || oyun.mod === 'voleybol') && !oyun.bitti){
+    for (const tk of [0, 1]){
+      if (ks.filter(c => c.takim === tk).length < TAKIM_KISI){
+        const yedek = ks.find(c => c.takim === -1 && !c.misafir) || ks.find(c => c.takim === -1);
+        if (yedek){ sahayaDon(yedek); yedek.takim = tk; }
+      }
+    }
+  }
   const t = oyun.top;
   if (oyun.mod === 'futbol' && t){
     t.vy += 0.5; t.x += t.vx; t.y += t.vy; t.vx *= (t.y >= TOP_ZEMIN - t.r - 1) ? 0.985 : 0.997; t.don += t.vx * 0.06;
@@ -530,6 +581,13 @@ function oyunKarakter(c){
   // havadaysa yerçekimi
   if (!yerde){ c.vy += 0.55; c.y += c.vy; if (c.y >= c.zemin){ c.y = c.zemin; c.vy = 0; } return true; }
   const git = (hx, hiz) => { const d = hx - c.x; if (Math.abs(d) > 6){ c.yon = Math.sign(d); c.x += c.yon * Math.min(Math.abs(d), hiz); c.durum = 'kos'; } else c.durum = 'dur'; };
+  if ((m === 'futbol' || m === 'voleybol') && c.takim === -1){
+    if (c.izX === null || c.izX === undefined) c.izX = rnd(120, GW - 120);
+    git(c.izX, 1.2);
+    if (c.durum === 'dur'){ c.yon = t && t.x < c.x ? -1 : 1; c.durum = Math.sin(c.faz * 0.15 + c.hue) > 0.3 ? 'el' : 'dur'; }
+    if (oyun.afisSure > 150 && Math.random() < 0.04){ c.vy = -rnd(6, 9); c.y -= 1; }
+    return true;
+  }
   if (m === 'futbol' && t){
     const kendiKale = c.takim === 0 ? 95 : GW - 95;
     if (oyun.kaleci[c.takim] === c){
@@ -590,6 +648,13 @@ function oyunKarakter(c){
   return false;
 }
 function oyunCizArka(){
+  // tribün (3'e 3'te oynamayanlar burada)
+  if ((oyun.mod === 'futbol' || oyun.mod === 'voleybol') && aktifler().some(c => c.takim === -1)){
+    const y = IZ_ZEMIN() + 6;
+    cx.fillStyle = 'rgba(255,255,255,.07)'; cx.fillRect(20, y, GW - 40, 16);
+    cx.fillStyle = 'rgba(255,255,255,.18)'; cx.fillRect(20, y, GW - 40, 4);
+    for (let x = 60; x < GW - 40; x += 120){ cx.fillStyle = 'rgba(255,255,255,.06)'; cx.fillRect(x, y + 16, 10, 40); }
+  }
   // kaleler / file (karakterlerin arkasında)
   if (oyun.mod === 'futbol'){
     for (const [x, yon] of [[60, 1], [GW - 60, -1]]){
@@ -642,6 +707,7 @@ function oyunCizOn(){
     cx.strokeStyle = 'rgba(255,255,255,.25)'; cx.lineWidth = 2; cx.stroke();
     cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(yaz, ORTA, skY + hh / 2 + 1);
   }
+  ipucuCiz();
   if (oyun.afisSure > 0 && oyun.afis){
     const a = Math.min(1, oyun.afisSure / 30), sk = 1 + Math.max(0, (oyun.afisSure - 190) / 60);
     cx.save(); cx.globalAlpha = a; cx.translate(ORTA, DIKEY ? AFIS_Y : GH - 380); cx.scale(sk, sk);
@@ -667,6 +733,80 @@ function karakterDongu(){
 }
 requestAnimationFrame(karakterDongu);
 
+// ================= SOHBET: balonlar + komutlar =================
+const IPUCLARI = ['💬 Sohbete !zıpla yaz, herkes zıplasın', '⚽ !futbol  🏐 !voleybol  🪢 !ip  →  sıradaki oyunu sen seç',
+  '📣 Hangi takım? !kırmızı mı !mavi mi?', '🙋 !gel yaz, 2 dakika sahaya çık', '🎉 !konfeti  ·  💃 !dans',
+  '🔔 Abone ol, karakterin ekranda kalsın!', '❤️ Beğen: her 10 beğenide kutlama!'];
+const OY_AD = {futbol: '⚽', voleybol: '🏐', ipatla: '🪢'};
+let oylar = {futbol: 0, voleybol: 0, ipatla: 0}, oyVeren = new Set();
+let taraftar = new Map();                // kanal -> 0/1
+const bekle_ = {};                       // komut bekleme süreleri
+let sonBegeni = null, sonSohbetSeq = null;
+function oylarSifirla(){ oylar = {futbol: 0, voleybol: 0, ipatla: 0}; oyVeren = new Set(); }
+function sogudu(k, sn){ const t = performance.now(); if ((bekle_[k] || 0) > t) return false; bekle_[k] = t + sn * 1000; return true; }
+function normal(m){ return String(m || '').toLocaleLowerCase('tr-TR').replace(/[ıİ]/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c').trim(); }
+function karakterBul(id, ad){ for (const c of karakterler.values()) if (!c.cikis && ((id && c.key === id) || (id && c.key === 'm_' + id) || (!id && c.ad === ad))) return c; return null; }
+function hepsiZiplat(){ for (const c of aktifler()) if (c.y >= c.zemin - 1 && !c.takildi){ c.vy = -rnd(8, 13); c.y -= 1; } }
+function sohbetIsle(m){
+  const k = karakterBul(m.id, m.ad), n = normal(m.metin);
+  if (k && !n.startsWith('!')) k.balon = {metin: m.metin, bitis: simdiMs() + 6500};
+  if (!n.startsWith('!')) return;
+  const kom = n.slice(1).split(/\s+/)[0];
+  const kim = m.id || m.ad;
+  if (['zipla', 'jump', 'z'].includes(kom)){ if (sogudu('zipla', 3)){ hepsiZiplat(); efekt('zipla'); } if (k) k.balon = {metin: '🦘 Zıplayın!', bitis: simdiMs() + 3000}; }
+  else if (['dans', 'parti'].includes(kom)){
+    if (sogudu('dans', 25)){
+      if (oyun.mod === 'futbol' || oyun.mod === 'voleybol'){ hepsiZiplat(); oyun.afis = '💃 DANS!\n' + kisa(m.ad) + ' istedi'; oyun.afisSure = 120; }
+      else { oyunBaslat('parti'); oyun.bitis = performance.now() / 1000 + 12; oyun.afis = '💃 DANS PARTİSİ!\n' + kisa(m.ad) + ' başlattı'; }
+    }
+  }
+  else if (['futbol', 'voleybol', 'voley', 'ip', 'ipatla'].includes(kom)){
+    const oy = kom === 'voley' ? 'voleybol' : (kom === 'ip' ? 'ipatla' : kom);
+    if (!oyVeren.has(kim)){ oyVeren.add(kim); oylar[oy]++; }
+    // serbest gezintideyken 3 oy toplanınca hemen başla
+    if (oyun.mod === 'serbest' && oylar[oy] >= 3){ oylarSifirla(); oyun.bitis = 0; oylar[oy] = 1; }
+  }
+  else if (['kirmizi', 'mavi', 'k', 'm'].includes(kom)){
+    taraftar.set(kim, kom[0] === 'k' ? 0 : 1);
+    if (k && sogudu('t' + kim, 5)) k.balon = {metin: kom[0] === 'k' ? '🔴 Hadi Kırmızı!' : '🔵 Hadi Mavi!', bitis: simdiMs() + 3500};
+  }
+  else if (kom === 'konfeti'){ if (sogudu('konfeti', 20)){ konfeti(); efekt('afis'); } }
+  else if (kom === 'gel'){
+    if (k){ k.balon = {metin: '👋 Buradayım!', bitis: simdiMs() + 3500}; k.vy = -12; k.y -= 1; }
+    else if (sogudu('gel' + kim, 60)){
+      karakterEkle({id: 'm_' + (m.id || m.ad), ad: m.ad, resim: m.resim, misafir: true}, true);
+      const c = karakterler.get('m_' + (m.id || m.ad));
+      if (c){ c.misafir = true; c.balon = {metin: 'Merhaba! 👋', bitis: simdiMs() + 4000}; }
+    }
+  }
+}
+function begeniIsle(b){
+  if (b === null || b === undefined) return;
+  if (sonBegeni !== null && Math.floor(b / 10) > Math.floor(sonBegeni / 10)){
+    oyun.afis = '❤️ ' + (Math.floor(b / 10) * 10) + ' BEĞENİ!\nTeşekkürler!'; oyun.afisSure = 220; konfeti(); hepsiZiplat(); efekt('gol');
+  }
+  sonBegeni = b;
+}
+function ipucuCiz(){
+  if (!DIKEY && P.get('ipucu') !== '1') return;
+  let yaz;
+  const oyToplam = oylar.futbol + oylar.voleybol + oylar.ipatla;
+  const tr = [0, 0]; for (const v of taraftar.values()) tr[v]++;
+  const sira = Math.floor(performance.now() / 6000);
+  if (oyToplam && sira % 2 === 0) yaz = '🗳 Sıradaki oyun:  ' + Object.entries(oylar).map(([k, v]) => `${OY_AD[k]} ${v}`).join('   ');
+  else if ((oyun.mod === 'futbol' || oyun.mod === 'voleybol') && (tr[0] + tr[1]) && sira % 3 === 1) yaz = `📣 Taraftar:  🔴 ${tr[0]}   🔵 ${tr[1]}`;
+  else if (sonBegeni !== null && sira % 5 === 4) yaz = `❤️ ${sonBegeni} beğeni  ·  hedef ${Math.floor(sonBegeni / 10) * 10 + 10}`;
+  else yaz = IPUCLARI[sira % IPUCLARI.length];
+  cx.save(); cx.font = `700 ${DIKEY ? 28 : 24}px "Segoe UI",Inter,sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+  const y = DIKEY ? IPUCU_Y : GH - 380, faz = (performance.now() % 6000) / 6000;
+  cx.globalAlpha = Math.min(1, faz * 8, (1 - faz) * 8) * 0.95;
+  cx.lineWidth = 6; cx.strokeStyle = 'rgba(15,10,40,.7)'; cx.strokeText(yaz, ORTA, y); cx.fillStyle = '#e9e6ff'; cx.fillText(yaz, ORTA, y);
+  cx.restore();
+}
+// maç başında taraftarlar sıfırlansın
+const _oyunBaslatEski = oyunBaslat;
+oyunBaslat = function(mod){ if (mod === 'futbol' || mod === 'voleybol') taraftar = new Map(); _oyunBaslatEski(mod); };
+
 // ---------- sunucudan veri
 let sonSeq = null, ilkYukleme = false;
 async function yokla(){
@@ -679,6 +819,10 @@ async function yokla(){
     if (!ilkYukleme && (d.hepsi || []).length){ ilkYukleme = true; for (const k of d.hepsi.slice(-MAKS_KARAKTER)) karakterEkle(k, false); }
     for (const o of d.olaylar) if (o.seq > sonSeq){ bildir(o); if (o.ad) karakterEkle({id: o.id && o.id !== 'test' ? o.id : 'o'+o.seq, ad: o.ad, resim: o.resim}, true); }
     sonSeq = Math.max(sonSeq, d.seq);
+    if (sonSohbetSeq === null) sonSohbetSeq = d.sohbetSeq || 0;
+    for (const m of (d.sohbet || [])) if (m.seq > sonSohbetSeq) sohbetIsle(m);
+    sonSohbetSeq = Math.max(sonSohbetSeq, d.sohbetSeq || 0);
+    begeniIsle(d.begeni);
     if (d.abone !== null) sayiYaz(d.abone);
     listeYaz(d.son || []);
     document.getElementById('durumHata').textContent = d.hata ? 'YouTube bağlantısı bekleniyor…' : '';

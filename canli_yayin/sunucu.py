@@ -30,7 +30,9 @@ ap.add_argument("--port", type=int, default=8765)
 ap.add_argument("--hedef", type=int, default=0, help="Hedef abone sayısı (0 = otomatik: bir sonraki yuvarlak sayı)")
 ap.add_argument("--aralik", type=int, default=8, help="Yeni aboneler kaç saniyede bir sorulsun")
 ap.add_argument("--sayi-aralik", type=int, default=60, help="Abone sayısı kaç saniyede bir sorulsun")
-ap.add_argument("--gunluk-kota", type=int, default=4500,
+ap.add_argument("--sohbet-aralik", type=int, default=10, help="Sohbet kaç saniyede bir okunsun (her okuma 5 kota)")
+ap.add_argument("--sohbet", type=int, default=1, help="0 = sohbeti okuma")
+ap.add_argument("--gunluk-kota", type=int, default=5000,
                 help="Bu ekranın günde harcayabileceği en fazla YouTube kotası (yüklemelere pay kalsın)")
 arg = ap.parse_args()
 
@@ -40,8 +42,29 @@ if not os.path.isdir(profil_klasoru) or arg.profil in ("tr", ""):
 TOKEN = os.path.join(profil_klasoru, "token.json")
 
 durum = {"kanal": "", "logo": "", "abone": None, "hedef": arg.hedef, "son": [], "olaylar": [], "seq": 0,
-         "hata": "", "guncelleme": 0, "hepsi": []}
+         "hata": "", "guncelleme": 0, "hepsi": [], "sohbet": [], "sohbetSeq": 0, "begeni": None,
+         "yayin": "", "kotaHarcanan": 0}
 kilit = threading.Lock()
+KOTA = {"gun": "", "harcanan": 0}
+kota_kilit = threading.Lock()
+
+
+def kota_harca(n):
+    with kota_kilit:
+        if KOTA["gun"] != _kota_gunu():
+            KOTA.update(gun=_kota_gunu(), harcanan=0)
+        KOTA["harcanan"] += n
+        durum["kotaHarcanan"] = KOTA["harcanan"]
+        return KOTA["harcanan"]
+
+
+def kota_bekleme(normal, yavas, cok_yavas):
+    h = KOTA["harcanan"] if KOTA["gun"] == _kota_gunu() else 0
+    if h >= arg.gunluk_kota:
+        return cok_yavas
+    if h >= arg.gunluk_kota * 0.8:
+        return yavas
+    return normal
 
 
 def log(m):
@@ -87,7 +110,6 @@ def izle():
     sayi = None
     son_sayi_zamani = 0
     dusus_bas = 0
-    kota = {"gun": _kota_gunu(), "harcanan": 0}
     rekor = None          # görülen en yüksek abone sayısı: sayı oynayıp geri gelirse yeni abone sanılmasın
     bekleyen = []         # isimsiz artışlar: ismi gecikmeli gelebilir, ~45 sn beklenir
     yt = None
@@ -95,11 +117,9 @@ def izle():
         try:
             if yt is None:
                 yt = servis()
-            if kota["gun"] != _kota_gunu():
-                kota.update(gun=_kota_gunu(), harcanan=0)
             if time.time() - son_sayi_zamani >= arg.sayi_aralik or bilinen is None:
                 r = yt.channels().list(part="snippet,statistics", mine=True).execute()
-                kota["harcanan"] += 1
+                kota_harca(1)
                 son_sayi_zamani = time.time()
                 ch = (r.get("items") or [{}])[0]
                 st = ch.get("statistics", {})
@@ -107,7 +127,7 @@ def izle():
                 with kilit:
                     durum["kanal"] = ch.get("snippet", {}).get("title", "")
                     durum["logo"] = ch.get("snippet", {}).get("thumbnails", {}).get("high", {}).get("url", "")
-            kota["harcanan"] += 1
+            kota_harca(1)
             s = yt.subscriptions().list(part="subscriberSnippet", myRecentSubscribers=True, maxResults=50).execute()
             liste = [(i.get("subscriberSnippet", {}).get("channelId", ""),
                       i.get("subscriberSnippet", {}).get("title", ""),
@@ -171,13 +191,77 @@ def izle():
             log(f"[!] {str(e)[:200]}")
             yt = None
         # günlük kota payı dolarsa yavaşla (yüklemeler aynı Google projesini kullanıyor)
-        if kota["harcanan"] >= arg.gunluk_kota:
-            bekle = 300
-        elif kota["harcanan"] >= arg.gunluk_kota * 0.8:
-            bekle = max(30, arg.aralik)
-        else:
-            bekle = max(5, arg.aralik)
+        bekle = kota_bekleme(max(5, arg.aralik), max(30, arg.aralik), 300)
         time.sleep(bekle)
+
+
+def sohbet_izle():
+    """Canlı sohbeti okur: komutlar (!zıpla, !futbol ...) ve konuşma balonları için. Ayrıca beğeni sayısı."""
+    yt = None
+    sohbet_id = video_id = None
+    sayfa = None
+    son_begeni = 0
+    while True:
+        bekle = 60
+        try:
+            if yt is None:
+                yt = servis()
+            if not sohbet_id:
+                kota_harca(1)
+                r = yt.liveBroadcasts().list(part="snippet", broadcastStatus="active", broadcastType="all",
+                                             maxResults=5).execute()
+                it = [x for x in r.get("items", []) if x.get("snippet", {}).get("liveChatId")]
+                if it:
+                    sohbet_id, video_id, sayfa = it[0]["snippet"]["liveChatId"], it[0]["id"], None
+                    with kilit:
+                        durum["yayin"] = video_id
+                    log(f"Sohbet bağlandı: yayın {video_id}")
+                else:
+                    with kilit:
+                        durum["yayin"] = ""
+                    time.sleep(kota_bekleme(90, 180, 600))
+                    continue
+            kota_harca(5)
+            istek = dict(liveChatId=sohbet_id, part="snippet,authorDetails", maxResults=200)
+            if sayfa:
+                istek["pageToken"] = sayfa
+            r = yt.liveChatMessages().list(**istek).execute()
+            ilk = sayfa is None
+            sayfa = r.get("nextPageToken")
+            if not ilk:                                  # açılıştaki eski mesajlar tetiklemesin
+                yeni = []
+                for m in r.get("items", []):
+                    sn, ad = m.get("snippet", {}), m.get("authorDetails", {})
+                    metin = sn.get("displayMessage") or sn.get("textMessageDetails", {}).get("messageText", "")
+                    if not metin:
+                        continue
+                    yeni.append({"ad": ad.get("displayName", ""), "id": ad.get("channelId", ""),
+                                 "resim": ad.get("profileImageUrl", ""), "metin": metin[:200],
+                                 "sahip": bool(ad.get("isChatOwner")), "tur": sn.get("type", "")})
+                if yeni:
+                    with kilit:
+                        for y in yeni:
+                            durum["sohbetSeq"] += 1
+                            y["seq"] = durum["sohbetSeq"]
+                        durum["sohbet"] = (durum["sohbet"] + yeni)[-60:]
+            bekle = max(arg.sohbet_aralik, (r.get("pollingIntervalMillis") or 0) / 1000)
+            # beğeni sayısı (dakikada bir, 1 kota)
+            if time.time() - son_begeni > 60 and video_id:
+                son_begeni = time.time()
+                kota_harca(1)
+                v = yt.videos().list(part="statistics", id=video_id).execute()
+                st = (v.get("items") or [{}])[0].get("statistics", {})
+                if "likeCount" in st:
+                    with kilit:
+                        durum["begeni"] = int(st["likeCount"])
+        except Exception as e:
+            msg = str(e)
+            log(f"[sohbet] {msg[:160]}")
+            if "liveChatEnded" in msg or "liveChatNotFound" in msg or "forbidden" in msg.lower() or "notFound" in msg:
+                sohbet_id = None
+            yt = None
+            bekle = 30
+        time.sleep(kota_bekleme(bekle, max(30, bekle), 300))
 
 
 class Isleyici(BaseHTTPRequestHandler):
@@ -209,6 +293,13 @@ class Isleyici(BaseHTTPRequestHandler):
                 if durum["abone"] is not None and (q.get("say") or ["1"])[0] == "1":
                     durum["abone"] += 1
             return self.gonder(200, "text/plain; charset=utf-8", f"Gösterildi: {ad}".encode("utf-8"))
+        if u.path == "/sohbet":                       # deneme: /sohbet?ad=Ali&m=!zıpla
+            with kilit:
+                durum["sohbetSeq"] += 1
+                durum["sohbet"] = (durum["sohbet"] + [{"seq": durum["sohbetSeq"], "ad": (q.get("ad") or ["Deneme"])[0],
+                                   "id": (q.get("id") or [""])[0], "resim": "", "metin": (q.get("m") or ["merhaba"])[0],
+                                   "sahip": False, "tur": "test"}])[-60:]
+            return self.gonder(200, "text/plain; charset=utf-8", b"ok")
         if u.path == "/logo.png":
             for aday in (os.path.join(profil_klasoru, "rozet.png"), os.path.join(KOK, "rozet.png")):
                 if os.path.exists(aday):
@@ -219,6 +310,8 @@ class Isleyici(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     threading.Thread(target=izle, daemon=True).start()
+    if arg.sohbet:
+        threading.Thread(target=sohbet_izle, daemon=True).start()
     log(f"Canlı yayın ekranı: http://127.0.0.1:{arg.port}/   (profil: {arg.profil})")
     log("OBS > Kaynak ekle > Tarayıcı > bu adres, 1920 x 1080. Kapatmak için bu pencereyi kapat.")
     ThreadingHTTPServer(("127.0.0.1", arg.port), Isleyici).serve_forever()
