@@ -45,17 +45,18 @@
       "no": 9,
       "konu": "Görünmez Goril / Seçici Dikkat (Simons & Chabris, 1999)",
       "klasor": "b09_goril"
+    },
+    {
+      "no": 10,
+      "konu": "Sahte Anılar: Alışveriş Merkezinde Kaybolmak (Loftus)",
+      "klasor": "b10_sahteani"
     }
   ],
   "siradakiler": [
     {
-      "no": 10,
-      "konu": "Sahte Anılar: Alışveriş Merkezinde Kaybolmak (Loftus)",
-      "not": "Bölüm 9 (Görünmez Goril) sonunda duyuruldu: alışveriş merkezinde kaybolma anısı."
-    },
-    {
       "no": 11,
-      "konu": "Robbers Cave: Yaz Kampında Düşmanlık ve Barış (Sherif, 1954)"
+      "konu": "Robbers Cave: Yaz Kampında Düşmanlık ve Barış (Sherif, 1954)",
+      "not": "Bölüm 10 (Sahte Anılar) sonunda duyuruldu: yaz kampında iki düşman grup."
     },
     {
       "no": 12,
