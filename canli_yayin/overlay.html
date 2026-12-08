@@ -822,6 +822,15 @@ function oyunCizOn(){
     cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(yaz, ORTA, skY + hh / 2 + 1);
   }
   ipucuCiz();
+  if (!aktifler().length){
+    const y = DIKEY ? ZEMIN_D - 110 : GH - 200, n = performance.now() / 1000;
+    cx.save(); cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.globalAlpha = .85 + Math.sin(n * 2) * .15;
+    cx.font = `900 ${DIKEY ? 46 : 42}px "Segoe UI",Inter,sans-serif`; cx.lineWidth = 10; cx.lineJoin = 'round'; cx.strokeStyle = 'rgba(15,10,40,.8)';
+    cx.strokeText('Saha boş! 🏟️', ORTA, y); cx.fillStyle = '#ffc145'; cx.fillText('Saha boş! 🏟️', ORTA, y);
+    cx.font = `700 ${DIKEY ? 30 : 28}px "Segoe UI",Inter,sans-serif`; cx.lineWidth = 7;
+    const t = 'Abone ol ya da sohbete !gel yaz, ilk sen düş!';
+    cx.strokeText(t, ORTA, y + 56); cx.fillStyle = '#fff'; cx.fillText(t, ORTA, y + 56); cx.restore();
+  }
   if (oyun.afisSure > 0 && oyun.afis){
     const a = Math.min(1, oyun.afisSure / 30), sk = 1 + Math.max(0, (oyun.afisSure - 190) / 60);
     cx.save(); cx.globalAlpha = a; cx.translate(ORTA, DIKEY ? AFIS_Y : GH - 380); cx.scale(sk, sk);
@@ -1234,9 +1243,11 @@ function sohbetIsle(m){
   else if (kom === 'gel'){
     if (k){ k.balon = {metin: '👋 Buradayım!', bitis: simdiMs() + 3500}; k.vy = -12; k.y -= 1; }
     else if (sogudu('gel' + kim, 60)){
-      karakterEkle({id: 'm_' + (m.id || m.ad), ad: m.ad, resim: m.resim, misafir: true}, true);
-      const c = karakterler.get('m_' + (m.id || m.ad));
-      if (c){ c.misafir = true; c.balon = {metin: 'Merhaba! 👋', bitis: simdiMs() + 4000}; }
+      const abone = m.id && aboneIdleri.has(m.id);
+      const key = abone ? m.id : 'm_' + (m.id || m.ad);
+      karakterEkle({id: key, ad: m.ad, resim: m.resim, misafir: !abone}, true);
+      const c = karakterler.get(key);
+      if (c){ c.balon = {metin: abone ? 'Ben de geldim! 🙌' : 'Merhaba! 👋', bitis: simdiMs() + 4000}; }
     }
   }
 }
@@ -1268,7 +1279,7 @@ const _oyunBaslatEski = oyunBaslat;
 oyunBaslat = function(mod){ if (mod === 'futbol' || mod === 'voleybol') taraftar = new Map(); _oyunBaslatEski(mod); };
 
 // ---------- sunucudan veri
-let sonSeq = null, ilkYukleme = false;
+let sonSeq = null, ilkYukleme = false, sonYayin = null; const aboneIdleri = new Set();
 async function yokla(){
   try{
     const r = await fetch('/durum', {cache: 'no-store'}); const d = await r.json();
@@ -1276,7 +1287,11 @@ async function yokla(){
     if (d.logo){ const lg = document.getElementById('logo'); if (lg.dataset.src !== d.logo){ lg.dataset.src = d.logo; lg.referrerPolicy = 'no-referrer'; lg.src = d.logo; lg.style.display = ''; } }
     if (d.hedef) hedefSabit = d.hedef;
     if (sonSeq === null) sonSeq = d.seq; else if (d.seq < sonSeq) sonSeq = 0;   // sunucu yeniden başladıysa sayaç sıfırlanır
-    if (!ilkYukleme && (d.hepsi || []).length){ ilkYukleme = true; for (const k of d.hepsi.slice(-MAKS_KARAKTER)) karakterEkle(k, false); }
+    for (const k of (d.hepsi || [])) if (k.id) aboneIdleri.add(k.id);
+    if (P.get('eskiler') === '1' && !ilkYukleme && (d.hepsi || []).length){ ilkYukleme = true; for (const k of d.hepsi.slice(-MAKS_KARAKTER)) karakterEkle(k, false); }
+    // yeni yayın başladıysa sahne sıfırdan
+    if (d.yayin && sonYayin && d.yayin !== sonYayin) for (const c of karakterler.values()){ c.cikis = true; c.yon = c.x < GW / 2 ? -1 : 1; }
+    if (d.yayin) sonYayin = d.yayin;
     for (const o of d.olaylar) if (o.seq > sonSeq){ bildir(o); if (o.ad) karakterEkle({id: o.id && o.id !== 'test' ? o.id : 'o'+o.seq, ad: o.ad, resim: o.resim}, true); }
     sonSeq = Math.max(sonSeq, d.seq);
     if (sonSohbetSeq === null) sonSohbetSeq = d.sohbetSeq || 0;
