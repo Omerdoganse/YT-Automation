@@ -87,6 +87,17 @@ def obs_acik_mi():
         return False
 
 
+def obs_kapat():
+    """Açık OBS'i önce nazikçe, olmazsa zorla kapatır (ayarları güvenle yazabilmek için)."""
+    for komut, bekle in ((["taskkill", "/IM", "obs64.exe"], 8), (["taskkill", "/F", "/IM", "obs64.exe"], 4)):
+        subprocess.run(komut, capture_output=True, creationflags=0x08000000)
+        for _ in range(bekle * 2):
+            time.sleep(0.5)
+            if not obs_acik_mi():
+                time.sleep(1)
+                return
+
+
 def sunucu_acik_mi():
     try:
         with socket.create_connection(("127.0.0.1", 8765), timeout=1):
@@ -97,8 +108,17 @@ def sunucu_acik_mi():
 
 def sunucu_ac():
     if sunucu_acik_mi():
-        log("Abone ekranı sunucusu zaten açık.")
-        return
+        # her yayında güncel kodla temiz başlasın: eski sunucu penceresini kapat
+        subprocess.run(["taskkill", "/T", "/F", "/FI", "WINDOWTITLE eq Canli Yayin Abone Ekrani*"],
+                       capture_output=True, creationflags=0x08000000)
+        for _ in range(10):
+            time.sleep(0.5)
+            if not sunucu_acik_mi():
+                break
+        if sunucu_acik_mi():
+            log("Abone ekranı sunucusu zaten açık (yeniden başlatılamadı, mevcut olan kullanılıyor).")
+            return
+        log("Eski abone ekranı sunucusu kapatıldı.")
     bat = os.path.join(KOK, "canli_yayin_baslat.bat")
     # ayrı, küçültülmüş bir pencerede
     subprocess.Popen(f'start "Canli Yayin Abone Ekrani" /min "{bat}"', shell=True, cwd=KOK)
@@ -246,10 +266,12 @@ def main():
         return
     log("=== Canlı yayın açılıyor ===")
     if obs_acik_mi():
-        mesaj("BirAdım Canlı Yayın",
-              "OBS şu an açık.\n\nLütfen OBS'i kapatıp kısayola tekrar bas.\n"
-              "(Ayarları güvenle yapabilmek için OBS kapalı olmalı.)", hata=True)
-        return
+        log("OBS açık: kapatılıp yeniden açılacak.")
+        obs_kapat()
+        if obs_acik_mi():
+            log("OBS kapanmadı, durduruldu.")
+            mesaj("BirAdım Canlı Yayın", "OBS kapatılamadı.\n\nLütfen OBS'i kapatıp kısayola tekrar bas.", hata=True)
+            return
     sunucu_ac()
     yt = youtube()
     akis = akis_hazirla(yt)

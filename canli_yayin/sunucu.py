@@ -30,9 +30,9 @@ ap.add_argument("--port", type=int, default=8765)
 ap.add_argument("--hedef", type=int, default=0, help="Hedef abone sayısı (0 = otomatik: bir sonraki yuvarlak sayı)")
 ap.add_argument("--aralik", type=int, default=8, help="Yeni aboneler kaç saniyede bir sorulsun")
 ap.add_argument("--sayi-aralik", type=int, default=60, help="Abone sayısı kaç saniyede bir sorulsun")
-ap.add_argument("--sohbet-aralik", type=int, default=10, help="Sohbet kaç saniyede bir okunsun (her okuma 5 kota)")
+ap.add_argument("--sohbet-aralik", type=int, default=15, help="Sohbet kaç saniyede bir okunsun (her okuma 5 kota)")
 ap.add_argument("--sohbet", type=int, default=1, help="0 = sohbeti okuma")
-ap.add_argument("--gunluk-kota", type=int, default=5000,
+ap.add_argument("--gunluk-kota", type=int, default=3000,
                 help="Bu ekranın günde harcayabileceği en fazla YouTube kotası (yüklemelere pay kalsın)")
 arg = ap.parse_args()
 
@@ -49,11 +49,33 @@ KOTA = {"gun": "", "harcanan": 0}
 kota_kilit = threading.Lock()
 
 
+KOTA_DOSYA = os.path.join(BURASI, "kota_sayac.json")
+
+
+def _kota_yukle():
+    try:
+        with open(KOTA_DOSYA, encoding="utf-8") as f:
+            k = json.load(f)
+        if k.get("gun") == _kota_gunu():
+            KOTA.update(k)
+    except (OSError, ValueError):
+        pass
+
+
 def kota_harca(n):
+    """Günlük harcama dosyada tutulur: sunucu yeniden başlasa da sayaç sıfırlanmaz
+    (yoksa her yeniden başlatmada yeni 3000'lik pay açılıp yüklemelerin kotası tükenir)."""
     with kota_kilit:
+        if not KOTA["gun"]:
+            _kota_yukle()
         if KOTA["gun"] != _kota_gunu():
             KOTA.update(gun=_kota_gunu(), harcanan=0)
         KOTA["harcanan"] += n
+        try:
+            with open(KOTA_DOSYA, "w", encoding="utf-8") as f:
+                json.dump({"gun": KOTA["gun"], "harcanan": KOTA["harcanan"]}, f)
+        except OSError:
+            pass
         durum["kotaHarcanan"] = KOTA["harcanan"]
         return KOTA["harcanan"]
 
