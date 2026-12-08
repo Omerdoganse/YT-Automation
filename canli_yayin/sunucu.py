@@ -292,6 +292,9 @@ class Isleyici(BaseHTTPRequestHandler):
         if u.path in ("/", "/index.html"):
             with open(os.path.join(BURASI, "overlay.html"), "rb") as f:
                 return self.gonder(200, "text/html; charset=utf-8", f.read())
+        if u.path == "/three.min.js":
+            with open(os.path.join(BURASI, "three.min.js"), "rb") as f:
+                return self.gonder(200, "application/javascript; charset=utf-8", f.read())
         if u.path == "/durum":
             with kilit:
                 return self.gonder(200, "application/json; charset=utf-8",
