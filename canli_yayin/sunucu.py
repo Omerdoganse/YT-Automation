@@ -68,7 +68,13 @@ def kota_bekleme(normal, yavas, cok_yavas):
 
 
 def log(m):
-    print(time.strftime("%H:%M:%S"), m, flush=True)
+    satir = f"{time.strftime('%H:%M:%S')} {m}"
+    print(satir, flush=True)
+    try:
+        with open(os.path.join(BURASI, "sunucu_log.txt"), "a", encoding="utf-8") as f:
+            f.write(satir + "\n")
+    except OSError:
+        pass
 
 
 def servis():
@@ -228,6 +234,8 @@ def sohbet_izle():
             r = yt.liveChatMessages().list(**istek).execute()
             ilk = sayfa is None
             sayfa = r.get("nextPageToken")
+            if ilk:
+                log(f"Sohbet okunuyor ({len(r.get('items', []))} eski mesaj atlandı, {r.get('pollingIntervalMillis')} ms)")
             if not ilk:                                  # açılıştaki eski mesajlar tetiklemesin
                 yeni = []
                 for m in r.get("items", []):
@@ -238,6 +246,8 @@ def sohbet_izle():
                     yeni.append({"ad": ad.get("displayName", ""), "id": ad.get("channelId", ""),
                                  "resim": ad.get("profileImageUrl", ""), "metin": metin[:200],
                                  "sahip": bool(ad.get("isChatOwner")), "tur": sn.get("type", "")})
+                for y in yeni:
+                    log(f"💬 {y['ad']}: {y['metin'][:80]}")
                 if yeni:
                     with kilit:
                         for y in yeni:
