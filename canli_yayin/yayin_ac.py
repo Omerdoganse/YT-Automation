@@ -134,6 +134,17 @@ def akis_hazirla(yt):
 
 
 def yayin_olustur(yt, akis):
+    # daha önce hazırlanıp hiç başlamamış bir yayın varsa onu kullan (kanalda boşta yayın birikmesin)
+    try:
+        r = yt.liveBroadcasts().list(part="id,contentDetails,status", broadcastStatus="upcoming",
+                                     broadcastType="all", maxResults=25).execute()
+        for b in r.get("items", []):
+            if b.get("contentDetails", {}).get("boundStreamId") == akis["id"] and \
+                    b.get("status", {}).get("lifeCycleStatus") in ("ready", "created"):
+                log(f"Hazır bekleyen yayın kullanılıyor: https://youtube.com/watch?v={b['id']}")
+                return b["id"]
+    except Exception as e:
+        log(f"Bekleyen yayın kontrolü atlandı: {e}")
     simdi = datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
     b = yt.liveBroadcasts().insert(part="snippet,status,contentDetails", body={
         "snippet": {"title": BASLIK, "description": ACIKLAMA, "scheduledStartTime": simdi},
@@ -168,8 +179,35 @@ def obs_profil_klasoru():
     raise RuntimeError("OBS profil klasörü bulunamadı.")
 
 
+def obs_hesap_baglantisini_kaldir(klasor):
+    """OBS'in YouTube hesap bağlantısı açıkken OBS her yayında 'yayın ayarla' penceresi ister ve
+    kendiliğinden başlamaz. Bağlantıyı bu profilden kaldırır (yedeği alınır; OBS'ten istenince tekrar bağlanabilir)."""
+    ini = os.path.join(klasor, "basic.ini")
+    if not os.path.exists(ini):
+        return
+    with open(ini, encoding="utf-8-sig") as f:
+        satirlar = f.read().splitlines()
+    log("OBS profil bölümleri: " + ", ".join(x.strip() for x in satirlar if x.strip().startswith("[")))
+    yeni, atla, degisti = [], False, False
+    for s in satirlar:
+        bas = s.strip()
+        if bas.startswith("[") and bas.endswith("]"):
+            atla = bas.lower() in ("[auth]", "[youtube]")
+            degisti = degisti or atla
+        if not atla:
+            yeni.append(s)
+    if degisti:
+        yedek = os.path.join(klasor, "basic_yedek_hesap.ini")
+        if not os.path.exists(yedek):
+            shutil.copy2(ini, yedek)
+        with open(ini, "w", encoding="utf-8") as f:
+            f.write("\n".join(yeni) + "\n")
+        log("OBS'in YouTube hesap bağlantısı bu profilden kaldırıldı (yedek: basic_yedek_hesap.ini).")
+
+
 def obs_ayarla(akis):
     klasor = obs_profil_klasoru()
+    obs_hesap_baglantisini_kaldir(klasor)
     servis = os.path.join(klasor, "service.json")
     yedek = os.path.join(klasor, "service_yedek_hesap.json")
     if os.path.exists(servis) and not os.path.exists(yedek):
