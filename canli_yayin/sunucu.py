@@ -207,12 +207,23 @@ def sohbet_izle():
     sohbet_id = video_id = None
     sayfa = None
     son_begeni = 0
+    son_kontrol = 0
     while True:
         bekle = 60
         try:
             if yt is None:
                 yt = servis()
+            # yayın kapatılıp yeniden açılırsa yeni yayını bul (5 dk'da bir kontrol)
+            if sohbet_id and time.time() - son_kontrol > 300:
+                son_kontrol = time.time()
+                kota_harca(1)
+                r = yt.liveBroadcasts().list(part="snippet", broadcastStatus="active", broadcastType="all", maxResults=5).execute()
+                ids = [x["id"] for x in r.get("items", []) if x.get("snippet", {}).get("liveChatId")]
+                if ids and video_id not in ids:
+                    log("Yeni yayın bulundu, sohbete geçiliyor")
+                    sohbet_id = None
             if not sohbet_id:
+                son_kontrol = time.time()
                 kota_harca(1)
                 r = yt.liveBroadcasts().list(part="snippet", broadcastStatus="active", broadcastType="all",
                                              maxResults=5).execute()
@@ -234,6 +245,11 @@ def sohbet_izle():
             r = yt.liveChatMessages().list(**istek).execute()
             ilk = sayfa is None
             sayfa = r.get("nextPageToken")
+            if r.get("offlineAt"):
+                log("Sohbet kapandı (yayın bitti), yeni yayın aranıyor")
+                sohbet_id = None
+                time.sleep(20)
+                continue
             if ilk:
                 log(f"Sohbet okunuyor ({len(r.get('items', []))} eski mesaj atlandı, {r.get('pollingIntervalMillis')} ms)")
             if not ilk:                                  # açılıştaki eski mesajlar tetiklemesin

@@ -1131,6 +1131,25 @@ function uc3Ciz(){
 }
 
 uc3Kur();
+// karakterler birbirinin içine girmesin: yakın derinlikte olanları yumuşakça it
+function ayir(){
+  const ks = [...karakterler.values()].filter(c => !c.cikis && !(oyun.mod === 'ipatla' && (oyun.atlayan.includes(c) || oyun.tutan.includes(c))));
+  for (let i = 0; i < ks.length; i++){
+    for (let j = i + 1; j < ks.length; j++){
+      const a = ks[i], b = ks[j];
+      const dz = Math.abs(a.zemin - b.zemin), olcek = (a.s + b.s) / 2;
+      if (dz > 45 * olcek) continue;                         // farklı derinlikte: biri önde biri arkada, sorun yok
+      const min = 74 * olcek * (1 - dz / (60 * olcek));
+      const dx = b.x - a.x, d = Math.abs(dx);
+      if (d < min){
+        const it = (min - d) * 0.12, yon = dx === 0 ? (Math.random() < .5 ? -1 : 1) : Math.sign(dx);
+        const ak = oyun.kaleci && oyun.kaleci.includes(a) ? 0.2 : 1, bk = oyun.kaleci && oyun.kaleci.includes(b) ? 0.2 : 1;
+        a.x -= yon * it * ak; b.x += yon * it * bk;
+        a.x = Math.max(40, Math.min(GW - 40, a.x)); b.x = Math.max(40, Math.min(GW - 40, b.x));
+      }
+    }
+  }
+}
 // sabit adımlı fizik (60/sn) + ara değerle çizim: OBS kaç fps'te çalışırsa çalışsın hız aynı, hareket pürüzsüz
 const ADIM_MS = 1000 / (Number(P.get('hiz')) || 42); let sonKare = null, birikim = 0;   // oyun saati: 42 adım/sn (daha sakin hareket)
 function karakterDongu(t){
@@ -1141,6 +1160,7 @@ function karakterDongu(t){
     if (oyun.top){ oyun.top.px = oyun.top.x; oyun.top.py = oyun.top.y; }
     oyunAdim();
     for (const c of [...karakterler.values()]) guncelle(c);
+    ayir();
     birikim -= ADIM_MS;
   }
   const a = birikim / ADIM_MS;
