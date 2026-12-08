@@ -34,7 +34,7 @@
   #etiket{margin-top:18px;font-size:44px;font-weight:800;letter-spacing:14px;color:rgba(255,255,255,.85)}
 
   #hedefKutu{width:860px;margin:30px auto 0}
-  #hedefYazi{display:flex;justify-content:space-between;font-size:30px;font-weight:700;color:rgba(255,255,255,.85);margin-bottom:12px}
+  #hedefYazi{display:flex;justify-content:space-between;align-items:center;font-size:30px;font-weight:700;color:rgba(255,255,255,.85);margin-bottom:12px}
   #bar{height:34px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden;border:2px solid rgba(255,255,255,.15)}
   #dolu{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--a),var(--b));box-shadow:0 0 30px rgba(255,193,69,.6);transition:width 1.4s cubic-bezier(.2,.9,.2,1);position:relative;overflow:hidden}
   #dolu:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 20%,rgba(255,255,255,.45) 50%,transparent 80%);animation:parilti 2.4s infinite}
@@ -86,6 +86,15 @@
   html.dikey .komut div{font-size:18px;gap:4px} html.dikey .komut b{font-size:20px;padding:1px 6px}
   html.dikey #komutSol{left:14px;top:330px} html.dikey #komutSag{right:14px;left:auto;top:330px}
   html:not(.dikey) #komutSag{right:auto;left:40px;top:560px}
+  /* son 5 abone şeridi (dikey): oyun alanının hemen altında */
+  #serit{display:none;position:absolute;left:0;right:0;top:1102px;height:44px;z-index:3;overflow:hidden;
+    background:linear-gradient(90deg,rgba(12,10,40,0),rgba(12,10,40,.6) 12%,rgba(12,10,40,.6) 88%,rgba(12,10,40,0))}
+  html.dikey #serit{display:block}
+  #seritIc{position:absolute;top:0;height:44px;display:flex;align-items:center;gap:26px;white-space:nowrap;font-size:24px;font-weight:700;color:#fff;animation:kay 22s linear infinite;padding-left:100%}
+  #seritIc b{color:#ffc145;font-weight:900;letter-spacing:1px}
+  #seritIc span{display:inline-flex;align-items:center;gap:8px}
+  #seritIc .av{width:32px;height:32px;font-size:16px}
+  @keyframes kay{from{transform:translateX(0)}to{transform:translateX(-100%)}}
   #durumHata{position:absolute;left:20px;bottom:14px;font-size:18px;color:rgba(255,255,255,.45)}
 </style>
 </head>
@@ -95,7 +104,7 @@
   <div id="kanal"><img id="logo" src="/logo.png" onerror="this.style.display='none'"><span id="kanalAd">BirAdım</span><span id="canli"><i></i>CANLI</span></div>
   <div id="sayac"></div>
   <div id="etiket">ABONE</div>
-  <div id="hedefKutu"><div id="hedefYazi"><span>Hedef</span><span id="hedefSayi"></span></div><div id="bar"><div id="dolu"></div></div></div>
+  <div id="hedefKutu"><div id="hedefYazi"><span id="hedefEtiket">🔔 Abone ol, ismin ekrana düşsün!</span><span id="hedefSayi"></span></div><div id="bar"><div id="dolu"></div></div></div>
 </div>
 <div class="komut" id="komutSol"><h4>💬 SOHBETE YAZ</h4>
   <div><b>!zıpla</b><span>herkes zıplar</span></div>
@@ -107,6 +116,7 @@
   <div><b>!voleybol</b><span>🏐</span></div>
   <div><b>!ip</b><span>🪢 ip atlama</span></div>
   <div><b>!kırmızı</b><span>/</span><b>!mavi</b></div></div>
+<div id="serit"><div id="seritIc"></div></div>
 <div id="sonlar"><h3>SON ABONELER</h3><div id="liste"></div></div>
 <div id="bildirim"><div class="av" id="bAv"></div><div><div id="bAd"></div><div id="bAlt">abone oldu! 🎉 Teşekkürler!</div></div></div>
 <canvas id="karArka"></canvas><canvas id="uc3"></canvas><canvas id="karakter"></canvas>
@@ -183,6 +193,8 @@ function av(ad, resim){ return resim ? `<img src="${resim}" referrerpolicy="no-r
 function listeYaz(son){
   const l = document.getElementById('liste');
   document.getElementById('sonlar').style.visibility = son.length ? 'visible' : 'hidden';
+  const si = document.getElementById('seritIc'), ic = son.length ? '<b>⭐ SON ABONELER</b>' + son.slice(0, 5).map(k => `<span><div class="av">${av(k.ad,k.resim)}</div>${kacis(k.ad)}</span>`).join('<i>·</i>') + '<b>🔔 Abone ol, ismin ve karakterin ekrana düşsün!</b>' : '';
+  if (si.dataset.ic !== ic){ si.dataset.ic = ic; si.innerHTML = ic; }
   l.innerHTML = son.slice(0, DIKEY ? 3 : 4).map(k => `<div class="kisi"><div class="av">${av(k.ad,k.resim)}</div><span>${kacis(k.ad)}</span></div>`).join('');
 }
 function kacis(s){ return String(s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
@@ -1263,11 +1275,12 @@ async function yokla(){
     if (d.kanal) document.getElementById('kanalAd').textContent = d.kanal;
     if (d.logo){ const lg = document.getElementById('logo'); if (lg.dataset.src !== d.logo){ lg.dataset.src = d.logo; lg.referrerPolicy = 'no-referrer'; lg.src = d.logo; lg.style.display = ''; } }
     if (d.hedef) hedefSabit = d.hedef;
-    if (sonSeq === null) sonSeq = d.seq;
+    if (sonSeq === null) sonSeq = d.seq; else if (d.seq < sonSeq) sonSeq = 0;   // sunucu yeniden başladıysa sayaç sıfırlanır
     if (!ilkYukleme && (d.hepsi || []).length){ ilkYukleme = true; for (const k of d.hepsi.slice(-MAKS_KARAKTER)) karakterEkle(k, false); }
     for (const o of d.olaylar) if (o.seq > sonSeq){ bildir(o); if (o.ad) karakterEkle({id: o.id && o.id !== 'test' ? o.id : 'o'+o.seq, ad: o.ad, resim: o.resim}, true); }
     sonSeq = Math.max(sonSeq, d.seq);
     if (sonSohbetSeq === null) sonSohbetSeq = d.sohbetSeq || 0;
+    else if ((d.sohbetSeq || 0) < sonSohbetSeq) sonSohbetSeq = 0;      // sunucu yeniden başladı: yeni mesajların hepsi işlensin
     for (const m of (d.sohbet || [])) if (m.seq > sonSohbetSeq) sohbetIsle(m);
     sonSohbetSeq = Math.max(sonSohbetSeq, d.sohbetSeq || 0);
     begeniIsle(d.begeni);
