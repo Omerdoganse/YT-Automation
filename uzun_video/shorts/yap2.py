@@ -9,6 +9,17 @@ def gizem_karti(ad, path):
     im = Image.fromarray(np.clip(a, 0, 255).astype('uint8')); d = ImageDraw.Draw(im)
     for x, y, s, c in [(160, 160, 24, ALTIN), (1760, 200, 20, YESIL), (150, 900, 20, YESIL), (1780, 880, 26, ALTIN)]:
         yildiz(d, x, y, s, c)
+    if ad == 'robberscave':
+        d.text((960, 150), "NEFRETİ NE BİTİRDİ?", font=F("sans_b", 66), fill=MUREKKEP, anchor="mm")
+        for (x0, x1, bas, ic) in [(200, 900, "İşe yarayan tek yol", "???"), (1020, 1720, "Arşivden çıkan sır", "???")]:
+            d.rounded_rectangle((x0, 280, x1, 860), 30, fill=(253, 238, 232), outline=KIRMIZI, width=8)
+            d.text(((x0 + x1) // 2, 350), bas, font=F("serif_i", 46), fill=GRI, anchor="mm")
+            d.text(((x0 + x1) // 2, 590), ic, font=F("black", 210), fill=KIRMIZI, anchor="mm", stroke_width=8, stroke_fill=MUREKKEP)
+            kx, ky = x1 - 70, 310
+            d.rounded_rectangle((kx - 34, ky, kx + 34, ky + 52), 8, fill=MUREKKEP)
+            d.arc((kx - 24, ky - 34, kx + 24, ky + 18), 180, 360, fill=MUREKKEP, width=9)
+        d.text((960, 905), "cevap tam bölümde", font=F("sans_b", 46), fill=MUREKKEP, anchor="mm")
+        im.save(path); return
     if ad == 'sahteani':
         d.text((960, 150), "KAÇ KİŞİ KANDI?", font=F("sans_b", 66), fill=MUREKKEP, anchor="mm")
         for (x0, x1, bas, ic) in [(200, 900, "1995 · “Hatırlayanlar”", "%??"), (1020, 1720, "Yıllar sonra ortaya çıkan", "???")]:
@@ -257,3 +268,12 @@ if __name__ == '__main__' and sys.argv[1] == 'sahteani':
             (18.0, 50.3, 2.9), (20.9, 59.4, 3.2), (24.1, 'kart', None)]
     yap2('sahteani', OUT + '/BirAdim_B10_SahteAnilar.mp4', kel, plan, 28.2, 'v2_sahteani.mp3',
          ["HİÇ YAŞANMADI", "AMA..."], "Bölüm 10 · Sahte Anılar")
+
+if __name__ == '__main__' and sys.argv[1] == 'robberscave':
+    import json
+    kel = [{'t': x['text'], 's': x['start'], 'e': x['end']} for x in json.load(open('kel_robberscave.json')) if not x['text'].startswith('[')]
+    plan = [(0.0, 29.6, 3.5), (3.5, 33.0, 2.1), (5.6, 43.8, 2.0), (7.6, 48.6, 2.2), (9.8, 57.4, 2.0),
+            (11.8, 59.2, 1.8), (13.6, 69.5, 3.4), (17.0, 80.0, 2.6), (19.6, 'kart', None), (22.3, 155.0, 2.7),
+            (25.0, 'kart', None)]
+    yap2('robberscave', OUT + '/BirAdim_B11_RobbersCave.mp4', kel, plan, 25.4, 'v2_robberscave.mp3',
+         ["NEFRETİ NE", "BİTİRDİ?"], "Bölüm 11 · Robbers Cave Deneyi")

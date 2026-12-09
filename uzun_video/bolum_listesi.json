@@ -50,17 +50,18 @@
       "no": 10,
       "konu": "Sahte Anılar: Alışveriş Merkezinde Kaybolmak (Loftus)",
       "klasor": "b10_sahteani"
+    },
+    {
+      "no": 11,
+      "konu": "Robbers Cave: Yaz Kampında Düşmanlık ve Barış (Sherif, 1954)",
+      "klasor": "b11_robberscave"
     }
   ],
   "siradakiler": [
     {
-      "no": 11,
-      "konu": "Robbers Cave: Yaz Kampında Düşmanlık ve Barış (Sherif, 1954)",
-      "not": "Bölüm 10 (Sahte Anılar) sonunda duyuruldu: yaz kampında iki düşman grup."
-    },
-    {
       "no": 12,
-      "konu": "Bobo Bebek: Taklitle Öğrenme (Bandura, 1961)"
+      "konu": "Bobo Bebek: Taklitle Öğrenme (Bandura, 1961)",
+      "not": "Bölüm 11 (Robbers Cave) sonunda duyuruldu: oyuncak bebeği yumruklamayı kimden öğrendiler?"
     },
     {
       "no": 13,
